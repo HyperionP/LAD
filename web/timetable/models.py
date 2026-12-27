@@ -7,9 +7,14 @@ from django.db import models
 from django.db.models import Q
 
 
+# Code points put І and Ґ outside the alphabet, so letters are compared by their place in it.
+_ALPHABET = {ord(letter): chr(0xE000 + i) for i, letter in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}
+
+
 def natural(item):
-    """Sort key that puts 5-А before 10-А."""
-    return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.split(r"(\d+)", str(item)) if part]
+    """Sort key that puts 5-А before 10-А and follows the Ukrainian alphabet."""
+    text = str(item).casefold().translate(_ALPHABET)
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part) for part in re.split(r"(\d+)", text) if part]
 
 
 DAY_NAMES = ("Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота")

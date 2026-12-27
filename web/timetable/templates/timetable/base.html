@@ -19,6 +19,7 @@
     <nav aria-label="Головне меню">
       {% if user.is_authenticated %}
         <a href="{% url 'home' %}">Розклад</a>
+        {% if user.can_schedule or user.can_administer or user.teacher %}<a href="{% url 'stats' %}">Статистика</a>{% endif %}
         {% if user.can_schedule %}
           <a href="{% url 'editor' %}">Чернетка</a>
           <a href="{% url 'data_list' 'workload' %}">Дані</a>

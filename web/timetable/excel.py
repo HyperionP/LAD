@@ -309,3 +309,62 @@ def timetable_workbook(data: dict, views) -> bytes:
     sheet.freeze_panes = "A2"
     sheet.auto_filter.ref = f"A1:I{len(rows) + 1}"
     return _bytes(book)
+
+
+# --- Statistics -------------------------------------------------------------------
+
+def statistics_workbook(reports, school: str, source: str) -> bytes:
+    """One sheet per report. Numbers stay numbers, so they can be sorted and summed."""
+    book = Workbook()
+    book.remove(book.active)
+    bold, muted = Font(bold=True), Font(color="525E75", size=9)
+
+    def put(sheet, row, column, value, kind):
+        cell = sheet.cell(row, column)
+        if kind == "percent":
+            cell.value, cell.number_format = value / 100, "0.0%"
+        else:
+            _write(cell, str(value) if kind == "text" else value)
+        return cell
+
+    for report in reports:
+        title = "".join(" " if x in "[]:*?/\\" else x for x in report.title).strip(" '")[:31] or "Статистика"
+        sheet = book.create_sheet(title)
+        _write(sheet.cell(1, 1), report.title)
+        sheet.cell(1, 1).font = Font(bold=True, size=14)
+        _write(sheet.cell(2, 1), f"{school} · {source}")
+        sheet.cell(2, 1).font = muted
+        row, widths = 4, {}
+        for column, value in report.facts:
+            put(sheet, row, 1, column.label, "text")
+            put(sheet, row, 2, value, column.kind).alignment = Alignment(horizontal="right")
+            row += 1
+        row += bool(report.facts)
+        for table in report.tables:
+            if len(report.tables) > 1:
+                put(sheet, row, 1, table.title, "text").font = bold
+                row += 1
+            if table.note:
+                put(sheet, row, 1, table.note, "text").font = muted
+                row += 1
+            head = row
+            for number, column in enumerate(table.columns, 1):
+                cell = put(sheet, head, number, column.label, "text")
+                cell.font, cell.fill, cell.border = bold, HEAD, BOX
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+            for row, values in enumerate(table.rows, head + 1):
+                for number, (column, value) in enumerate(zip(table.columns, values), 1):
+                    put(sheet, row, number, value, column.kind).border = BOX
+                    if column.kind == "text":
+                        widths[number] = max(widths.get(number, 0), len(str(value)) + 2)
+            if len(report.tables) == 1:
+                sheet.auto_filter.ref = f"A{head}:{get_column_letter(len(table.columns))}{row}"
+                sheet.freeze_panes = f"B{head + 1}"
+            row += 2
+        for number in range(1, 12):
+            sheet.column_dimensions[get_column_letter(number)].width = max(
+                32 if number == 1 else 15, min(40, widths.get(number, 0)))
+        sheet.page_setup.orientation, sheet.page_setup.paperSize = "landscape", sheet.PAPERSIZE_A4
+        sheet.page_setup.fitToHeight = 0
+        sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    return _bytes(book)

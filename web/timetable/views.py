@@ -4,15 +4,17 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, ProtectedError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from . import api as programs
-from . import draft, excel, forms, generation, records
+from . import draft, excel, forms, generation, pdf, records, stats
 from .access import admin_only, scheduler_only
 from .models import (
     AccessKey, Equipment, ImportFile, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
@@ -34,7 +36,7 @@ def _payload(data, lessons, views):
     keys = {"class": "class", "teacher": "teacher", "room": "room"}
     return {
         "days": data["days"], "bells": data["bells"],
-        "views": {view: sorted({x[keys[view]] for x in lessons}) for view in views},
+        "views": {view: sorted({x[keys[view]] for x in lessons}, key=natural) for view in views},
         "lessons": [{k: v for k, v in x.items() if k not in ("teacher_id", "workload")} for x in lessons],
     }
 
@@ -300,6 +302,106 @@ def data_delete(request, kind, pk):
             messages.success(request, f"Вилучено: {name}")
         return redirect("data_list", kind)
     return render(request, "timetable/confirm_delete.html", {"kind": kind, "kinds": KINDS, "k": k, "instance": instance})
+
+
+# --- Statistics -------------------------------------------------------------------
+
+
+@login_required
+@require_GET
+def statistics(request, section=None, key=None):
+    """Statistics for schedulers and administrators; a teacher sees only their own."""
+    user, own = request.user, getattr(request.user, "teacher", None)
+    staff = user.can_schedule or user.can_administer
+    if not (staff or own):
+        raise PermissionDenied
+    if section is not None and section not in stats.SECTIONS:
+        raise Http404
+    if not staff and section is not None:
+        return redirect("stats")
+
+    publication = Publication.objects.first()
+    is_draft = user.can_schedule and (request.GET.get("source") == "draft" or publication is None)
+    context = {"staff": staff, "is_draft": is_draft, "publication": publication, "section": section}
+    if not (is_draft or publication):
+        return render(request, "timetable/stats.html", context)
+    source = "чернетка" if is_draft else f"версія {publication.pk} від {timezone.localtime(publication.created):%d.%m.%Y}"
+    query = "?source=draft" if is_draft and publication else ""
+
+    sort = request.GET.get("sort", "")
+    sort = int(sort) if sort.removeprefix("-").isdecimal() and len(sort) < 4 else None
+    if not staff:
+        data = stats.Statistics.of_teacher(publication, own)
+        name = next(iter(data.by["teachers"]), own.name)
+        report = data.detail("teachers", name)
+    else:
+        data = stats.Statistics.of_draft() if is_draft else stats.Statistics.of_publication(publication)
+        if key is not None:
+            name = data.find(section, key)
+            if name is None:
+                raise Http404
+            report = data.detail(section, name)
+        else:
+            report = data.section(section, sort) if section else data.overview()
+
+    output = request.GET.get("format")
+    if output in ("xlsx", "pdf"):
+        reports = data.everything() if staff and section is None else [report]
+        school, file = SchoolSettings.get().name, f"statystyka-{section or ('usi' if staff else 'moya')}"
+        if output == "xlsx":
+            return _workbook(excel.statistics_workbook(reports, school, source), file)
+        response = HttpResponse(pdf.render(reports, school, source), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{file}-{timezone.localdate():%Y-%m-%d}.pdf"'
+        return response
+
+    def url(name):
+        return reverse("stats_detail", args=[name.section, stats.key(name)]) + query
+
+    def cell(table, column, value, top):
+        size = min(100, 100 * value / top) if column.kind != "text" and top else 0
+        return {
+            "text": stats.show(value, column.kind), "url": url(value) if staff and isinstance(value, stats.Name) else None,
+            "number": column.kind != "text", "bar": f"{size:.0f}" if column.bar else None,
+            "heat": f"{0.45 * size:.0f}" if table.heat and column.kind != "text" else None}
+
+    tables = []
+    for table in report.tables:
+        numbers = [v for row in table.rows for c, v in zip(table.columns, row) if c.kind != "text"]
+        tops = [
+            100 if c.kind == "percent" else max(numbers if table.heat else [row[i] for row in table.rows], default=0)
+            if c.kind != "text" else 0 for i, c in enumerate(table.columns)]
+        head = []
+        for number, column in enumerate(table.columns, 1):
+            item = {"label": column.label, "number": column.kind != "text"}
+            if section and key is None:
+                now = data.sorted_by
+                descending = now > 0 if abs(now) == number else column.kind != "text"
+                parameters = request.GET.copy()
+                parameters["sort"] = f"{'-' if descending else ''}{number}"
+                item |= {"url": "?" + parameters.urlencode(), "order": (
+                    None if abs(now) != number else "descending" if now < 0 else "ascending")}
+            head.append(item)
+        tables.append({
+            "title": table.title, "note": table.note, "heat": table.heat, "head": head, "wide": table.heat,
+            "url": reverse("stats_section", args=[table.section]) + query if table.section and section is None else None,
+            "rows": [[cell(table, c, v, t) for c, v, t in zip(table.columns, row, tops)] for row in table.rows]})
+
+    context |= {
+        "report": report, "tables": tables, "source": source, "query": query,
+        "facts": [(c.label, stats.show(v, c.kind)) for c, v in report.facts],
+        "sections": [(k, s.title) for k, s in stats.SECTIONS.items()], "detail": key is not None or not staff}
+    downloads = request.GET.copy()
+    for output in ("xlsx", "pdf"):
+        downloads["format"] = output
+        context[f"{output}_url"] = "?" + downloads.urlencode()
+    if key is not None:
+        names = [stats.Name(x, section) for x in data.by[section]]
+        at = names.index(name)
+        context |= {
+            "section_title": stats.SECTIONS[section].title, "choices": [(url(x), x, x == name) for x in names],
+            "previous": (url(names[at - 1]), names[at - 1]) if at else None,
+            "next": (url(names[at + 1]), names[at + 1]) if at + 1 < len(names) else None}
+    return render(request, "timetable/stats.html", context)
 
 
 # --- Excel ------------------------------------------------------------------------
