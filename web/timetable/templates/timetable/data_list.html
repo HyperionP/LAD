@@ -1,0 +1,20 @@
+{% extends "timetable/base.html" %}{% block title %}{{ k.title }}{% endblock %}
+{% block content %}
+{% include "timetable/data_nav.html" %}
+<div class="page-heading row"><h1>{{ k.title }}</h1><a class="button primary" href="{% url 'data_new' kind %}">Додати {{ k.one }}</a></div>
+{% if kind == "workload" %}
+<form class="filters" method="get">
+  <label>Клас <select name="class"><option value="">усі</option>{% for c in classes %}<option value="{{ c.pk }}"{% if request.GET.class == c.pk|stringformat:"d" %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Учитель <select name="teacher"><option value="">усі</option>{% for t in teachers %}<option value="{{ t.pk }}"{% if request.GET.teacher == t.pk|stringformat:"d" %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <button>Показати</button>
+  <span class="muted">Разом уроків на тиждень (кожна підгрупа окремо): <strong>{{ hours }}</strong></span>
+</form>
+{% endif %}
+{% if rows %}
+<div class="table-wrap card flush"><table class="list">
+  <thead><tr>{% for title, _ in k.columns %}<th scope="col">{{ title }}</th>{% endfor %}<th scope="col"><span class="sr">Дії</span></th></tr></thead>
+  <tbody>{% for pk, cells in rows %}<tr>{% for cell in cells %}<td>{% if forloop.first %}<a href="{% url 'data_edit' kind pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+    <td class="actions"><a href="{% url 'data_delete' kind pk %}" aria-label="Вилучити {{ cells.0 }}">Вилучити</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="card muted">Тут ще порожньо.</p>{% endif %}
+{% endblock %}

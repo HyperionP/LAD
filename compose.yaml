@@ -1,0 +1,45 @@
+# Usage: copy .env.example to .env, fill it in, then `docker compose up -d --build`.
+x-app: &app
+  build: .
+  image: lad
+  restart: unless-stopped
+  environment: &env
+    LAD_SECRET_KEY: ${LAD_SECRET_KEY:?set it in .env}
+    LAD_HOSTS: ${LAD_HOSTS:-localhost}
+    LAD_HTTPS: ${LAD_HTTPS:-0}
+    LAD_SOLVER_WORKERS: ${LAD_SOLVER_WORKERS:-}
+    LAD_DATABASE_URL: postgres://lad:${LAD_DB_PASSWORD:?set it in .env}@db:5432/lad
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lad
+      POSTGRES_DB: lad
+      POSTGRES_PASSWORD: ${LAD_DB_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lad"]
+      interval: 5s
+      retries: 12
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: python manage.py migrate --noinput
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    <<: *app
+    # Only this computer can connect; put an HTTPS reverse proxy in front.
+    ports: ["127.0.0.1:${LAD_PORT:-8000}:8000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    <<: *app
+    command: python manage.py run_worker
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  db:

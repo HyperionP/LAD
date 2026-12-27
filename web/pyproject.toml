@@ -1,0 +1,22 @@
+[project]
+name = "lad-web"
+version = "0.1.0"
+description = "LAD school timetable web application"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<6",
+    "dj-database-url>=2",
+    "gunicorn>=23",
+    "defusedxml>=0.7",
+    "jsonschema>=4.23",
+    "lad-solver",
+    "openpyxl>=3.1",
+    "psycopg[binary]>=3.2",
+    "whitenoise>=6.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+lad-solver = { path = "../solver", editable = true }

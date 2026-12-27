@@ -1,0 +1,44 @@
+{% load static %}<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>{% block title %}Розклад{% endblock %} · LAD</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'timetable/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}" aria-label="LAD · {{ school_name }}">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <strong>LAD</strong>
+      <span class="brand-caption">{{ school_name }}</span>
+    </a>
+    <nav aria-label="Головне меню">
+      {% if user.is_authenticated %}
+        <a href="{% url 'home' %}">Розклад</a>
+        {% if user.can_schedule %}
+          <a href="{% url 'editor' %}">Чернетка</a>
+          <a href="{% url 'data_list' 'workload' %}">Дані</a>
+          <a href="{% url 'versions' %}">Версії</a>
+          <a href="{% url 'access_keys' %}">Агенти</a>
+        {% endif %}
+        {% if user.can_administer %}
+          <a href="{% url 'users' %}">Користувачі</a>
+          <a href="{% url 'settings' %}">Налаштування</a>
+        {% endif %}
+        <a href="{% url 'password' %}">Пароль</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Вийти</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Увійти</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="workspace">
+    {% if messages %}<ul class="messages" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

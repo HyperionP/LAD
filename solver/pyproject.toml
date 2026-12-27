@@ -1,0 +1,19 @@
+[project]
+name = "lad-solver"
+version = "0.1.0"
+description = "Automatic school timetabling for LAD"
+requires-python = ">=3.12"
+dependencies = ["ortools>=9.10"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lad_solver"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

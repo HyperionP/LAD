@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lad-web",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["LAD_DEBUG=1", "uv", "run", "--directory", "web", "python", "manage.py", "runserver", "8010"],
+      "port": 8010
+    }
+  ]
+}

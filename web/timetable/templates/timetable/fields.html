@@ -1,0 +1,11 @@
+{{ form.non_field_errors }}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
+  {% if field.field.widget.input_type == "checkbox" and not field.field.choices %}
+    <div class="field check"><label>{{ field }} {{ field.label }}</label>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+  {% elif field.use_fieldset %}
+    <fieldset class="field"><legend>{{ field.label }}</legend>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field }}{{ field.errors }}</fieldset>
+  {% else %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}{{ field.errors }}</div>
+  {% endif %}
+{% endfor %}

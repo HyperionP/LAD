@@ -1,0 +1,22 @@
+{% extends "timetable/base.html" %}{% load static %}{% block title %}Чернетка{% endblock %}
+{% block head %}<script type="module" src="{% static 'timetable/editor.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="page-heading row"><div><h1>Чернетка розкладу</h1><p id="progress" role="status"></p></div>
+  <div class="buttons">
+    <label class="inline">Час пошуку <select id="seconds">{% for s in seconds %}<option value="{{ s }}"{% if s == 60 %} selected{% endif %}>{% if s < 60 %}{{ s }} с{% else %}{% widthratio s 60 1 %} хв{% endif %}</option>{% endfor %}</select></label>
+    <button id="generate" class="primary">Скласти розклад</button><button id="cancel" hidden>Зупинити</button>
+    <button id="undo" disabled>Скасувати зміну</button><button id="clear">Очистити</button><a class="button" href="{% url 'excel_timetable' %}">Excel</a><button id="publish">Опублікувати</button>
+  </div></div>
+{% if not has_data %}<p class="card">Спочатку заповніть довідники й <a href="{% url 'data_list' 'workload' %}">навантаження</a>.</p>{% endif %}
+<div id="notice" class="notice" role="alert" hidden></div>
+<div class="view-bar" id="views" role="group" aria-label="Перегляд розкладу"></div>
+<div class="layout" id="editor" data-state="{% url 'editor_state' %}" data-options="{% url 'editor_options' %}" data-change="{% url 'editor_change' %}" data-csrf="{{ csrf_token }}">
+  <aside class="directory" aria-labelledby="directory-title"><h2 id="directory-title"></h2><label class="search-label" for="entity-search">Пошук</label><input id="entity-search" type="search" autocomplete="off"><ul id="entity-list"></ul></aside>
+  <section class="schedule" aria-labelledby="schedule-title"><div class="schedule-heading"><h2 id="schedule-title"></h2><span class="muted" id="hint" role="status"></span></div><div class="table-wrap" id="grid"></div></section>
+  <div class="side">
+    <aside class="details" aria-labelledby="detail-title"><h2 id="detail-title">Деталі уроку</h2><div id="detail"></div></aside>
+    <aside class="details"><h2>Не розставлено <span id="unplaced-count"></span></h2><div id="unplaced"></div></aside>
+    <aside class="details"><h2>Перевірка</h2><div id="checks"></div></aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "timetable/base.html" %}{% block title %}Налаштування{% endblock %}
+{% block content %}
+<form method="post" class="card form"><h1>Налаштування закладу</h1>{% csrf_token %}{% include "timetable/fields.html" %}
+<fieldset class="field"><legend>Розклад дзвінків</legend>
+  <small>Уроки нумеруються за часом початку. Якщо уроків або днів стане менше, зайві уроки зникнуть із чернетки.</small>
+  {{ bells.management_form }}{{ bells.non_form_errors }}
+  <div class="table-wrap"><table class="list"><thead><tr><th>Початок</th><th>Кінець</th><th>Вилучити</th></tr></thead>
+  <tbody>{% for f in bells %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.start }}{{ f.start.errors }}</td><td>{{ f.end }}{{ f.end.errors }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}</tbody></table></div>
+</fieldset>
+<button class="primary">Зберегти</button></form>
+{% endblock %}
