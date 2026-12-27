@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>LAD · Шкільний розклад</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="schedule.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="LAD · Шкільний розклад">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <strong>LAD</strong>
+      <span class="brand-caption">Шкільний розклад</span>
+    </a>
+    <span class="demo-label">Демонстраційні дані</span>
+  </header>
+
+  <main class="workspace">
+    <div class="page-heading">
+      <div>
+        <h1>Тижневий розклад</h1>
+        <p>Навчальний тиждень <span aria-hidden="true">·</span> Понеділок – п’ятниця</p>
+      </div>
+    </div>
+
+    <div class="view-bar" role="group" aria-label="Перегляд розкладу">
+      <button type="button" data-view="class" aria-pressed="true">Класи</button>
+      <button type="button" data-view="teacher" aria-pressed="false">Учителі</button>
+      <button type="button" data-view="room" aria-pressed="false">Кабінети</button>
+    </div>
+
+    <div class="layout">
+      <aside class="directory" aria-labelledby="directory-title">
+        <h2 id="directory-title">Класи</h2>
+        <label class="search-label" for="entity-search">Пошук</label>
+        <input id="entity-search" type="search" autocomplete="off" placeholder="Знайти клас">
+        <ul id="entity-list"></ul>
+      </aside>
+
+      <section class="schedule" aria-labelledby="schedule-title">
+        <div class="schedule-heading">
+          <div>
+            <h2 id="schedule-title"></h2>
+            <p id="schedule-summary" role="status"></p>
+          </div>
+          <div id="mobile-day">
+            <label for="day-select">День</label>
+            <select id="day-select"></select>
+          </div>
+        </div>
+        <div class="table-wrap" id="grid"></div>
+        <div id="day-list"></div>
+      </section>
+
+      <aside class="details" aria-labelledby="detail-title">
+        <h2 id="detail-title">Деталі уроку</h2>
+        <div id="detail" aria-live="polite"></div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
