@@ -336,3 +336,36 @@ pre { background: #f3f4fa; border-radius: 8px; padding: 10px 12px; overflow-x: a
   .stats a { text-decoration: none; }
   .bar, .bar i, .heat td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* All teachers on one sheet */
+.summary table { table-layout: fixed; min-width: 1180px; }
+.summary col.who { width: 150px; }
+.summary th, .summary td { height: 30px; padding: 2px 1px; text-align: center; vertical-align: middle; font-size: 12px; }
+.summary thead th { background: #f0eefb; }
+.summary tbody th { position: sticky; left: 0; padding: 2px 8px; text-align: left; overflow-wrap: anywhere; }
+.summary .day { border-left: 2px solid #7b8499; }
+.summary td span { display: block; line-height: 1.15; white-space: nowrap; }
+.summary td.two { font-size: 10px; }
+.summary tbody tr:hover > * { background: var(--primary-light); }
+@media print {
+  .summary .page-heading { display: flex; margin-bottom: 2mm; }
+  .summary .page-heading h1 { display: block; font-size: 13pt; }
+  .summary .page-heading p, .summary > p { margin: 1mm 0; font-size: 8pt; }
+  .summary .card { border: 0; border-radius: 0; overflow: visible; }
+  .summary table { min-width: 0; border-collapse: collapse; }
+  .summary col.who { width: 31mm; }
+  .summary th, .summary td { height: 5.4mm; padding: 0; border: 0.2mm solid #888; font-size: 7.5pt; }
+  .summary tbody th { position: static; padding: 0 1mm; font-size: 8pt; }
+  .summary td.two { font-size: 6pt; }
+  .summary .dense col.who { width: 27mm; }
+  .summary .dense td { font-size: 5.8pt; letter-spacing: -.02em; }
+  .summary .dense td.two { font-size: 5pt; }
+  .summary .day { border-left: 0.6mm solid #333; }
+  .summary tr { break-inside: avoid; }
+}
+
+/* What a repair changed */
+#changes ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: 340px; overflow-y: auto; }
+#changes li { padding: 7px 0; border-top: 1px solid #e9ecf3; font-size: 12px; line-height: 1.4; }
+#changes li .link { display: block; font-weight: 600; font-size: 13px; text-align: left; }
+#changes li span { color: var(--muted); }

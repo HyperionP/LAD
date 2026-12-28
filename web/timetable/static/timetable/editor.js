@@ -93,7 +93,10 @@ async function poll() {
 }
 
 function announce(generation) {
-  if (generation.status === "solved") {
+  if (generation.status === "solved" && generation.keep) {
+    notice(`${summary(state.changes)} ${generation.optimal ? "Доведено, що меншими змінами не обійтися."
+      : "З більшим часом пошуку змін може бути менше."}`);
+  } else if (generation.status === "solved") {
     notice(generation.optimal ? "Розклад складено. Доведено, що кращого варіанта немає."
       : "Розклад складено. З більшим часом пошуку можливий кращий варіант.");
   } else if (generation.status === "cancelled") {
@@ -102,6 +105,13 @@ function announce(generation) {
     const title = generation.status === "infeasible" ? "Скласти розклад неможливо. Чернетку не змінено." : "Розклад не складено.";
     notice(title, true, generation.messages);
   }
+}
+
+function summary({ moved, rooms, added, removed }) {
+  const parts = [`перенесено уроків — ${moved.length}`, `змінено лише кабінет — ${rooms.length}`];
+  if (added) parts.push(`додано — ${added}`);
+  if (removed) parts.push(`вилучено — ${removed}`);
+  return `Чернетку оновлено: ${parts.join(", ")}.`;
 }
 
 // --- Choosing a place -----------------------------------------------------------
@@ -148,6 +158,7 @@ function render() {
   renderGrid();
   renderDetails();
   renderUnplaced();
+  renderChanges();
   renderChecks();
 }
 
@@ -166,6 +177,8 @@ function renderToolbar() {
   byId("progress").textContent = text;
   byId("generate").hidden = running;
   byId("generate").disabled = !total;
+  byId("repair").hidden = running;
+  byId("repair").disabled = !total || !lessons.length;
   byId("cancel").hidden = !running;
   byId("undo").disabled = running || !undo;
   byId("undo").title = undo ?? "";
@@ -180,6 +193,10 @@ function lessonNode(lesson) {
   node.setAttribute("aria-pressed", String(active?.lesson?.id === lesson.id));
   if (options?.moving.includes(lesson.id)) node.classList.add("moving");
   if (lesson.locked) node.append(element("span", "🔒 закріплено", "tag"));
+  const isHere = ({ workload, after }) => workload === lesson.workload && after.day === lesson.day
+    && after.period === lesson.period && after.week === lesson.week;
+  if (state.changes?.moved.some(isHere)) node.append(element("span", "перенесено", "tag"));
+  else if (state.changes?.rooms.some(isHere)) node.append(element("span", "інший кабінет", "tag"));
   node.draggable = !lesson.locked && !state.generation?.active;
   node.addEventListener("dragstart", (event) => {
     event.dataTransfer.setData("text/plain", lesson.subject);
@@ -344,6 +361,27 @@ function renderUnplaced() {
   }
 }
 
+function renderChanges() {
+  const { changes } = state;
+  byId("changes-panel").hidden = !changes;
+  if (!changes) return;
+  const time = (x) => `${state.days[x.day]}, ${x.period + 1} урок${x.week === null ? "" : ` (${WEEKS[x.week]})`}`;
+  const items = [
+    ...changes.moved.map((x) => [x, `${time(x.before)} → ${time(x.after)}`]),
+    ...changes.rooms.map((x) => [x, `${time(x.after)}: кабінет ${x.before.room} → ${x.after.room}`]),
+  ];
+  const list = element("ul");
+  for (const [x, text] of items) {
+    const item = element("li");
+    const button = element("button", `${audience(x)}, ${x.subject}`, "link");
+    button.type = "button";
+    button.addEventListener("click", () => directory.show("class", x.class));
+    item.append(button, element("span", `${x.teacher} · ${text}`));
+    list.append(item);
+  }
+  byId("changes").replaceChildren(element("p", summary(changes), "detail-hint"), list);
+}
+
 function renderChecks() {
   const { problems, quality } = state;
   const panel = byId("checks");
@@ -384,6 +422,8 @@ byId("generate").addEventListener("click", () => {
   if (loose && !confirm("Усі незакріплені уроки буде розставлено заново. Попередній варіант можна буде повернути. Продовжити?")) return;
   change({ action: "generate", seconds: Number(byId("seconds").value) });
 });
+byId("repair").addEventListener("click", () =>
+  change({ action: "generate", keep: true, seconds: Number(byId("seconds").value) }));
 byId("cancel").addEventListener("click", () => change({ action: "cancel" }));
 byId("undo").addEventListener("click", () => change({ action: "undo" }));
 byId("clear").addEventListener("click", () => {

@@ -13,6 +13,7 @@ from .models import (
 )
 
 UNDO_LIMIT = 50
+REPAIR = "Оновлення з найменшими змінами"
 
 
 class DraftError(Exception):
@@ -139,10 +140,13 @@ def state():
         "publishable": bool(items) and not problems,
         "quality": {name: getattr(quality, name) for name in Quality.WEIGHTS},
         "undo": undo.label if undo else None,
+        # Only while the draft is exactly what the latest repair left.
+        "changes": generation.changes if (
+            generation and generation.changes and undo and undo.label == REPAIR and undo.created >= generation.finished) else None,
         "generation": generation and {
             "id": generation.pk, "status": generation.status, "label": generation.get_status_display(),
             "active": generation.status in Generation.ACTIVE, "messages": generation.messages,
-            "optimal": generation.optimal, "seconds": generation.seconds,
+            "optimal": generation.optimal, "keep": generation.keep, "seconds": generation.seconds,
             "created": generation.created.isoformat(),
             "started": generation.started and generation.started.isoformat(),
         },

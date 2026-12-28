@@ -7,7 +7,7 @@ from django.test import TransactionTestCase
 from django.urls import reverse
 
 from timetable import draft, generation
-from timetable.models import Bell, Generation, Lesson, SchoolSettings, Subject, Teacher
+from timetable.models import Bell, Generation, Lesson, SchoolClass, SchoolSettings, Subject, Teacher
 
 from .base import SchoolCase
 
@@ -57,9 +57,9 @@ class GenerationTests(SchoolCase):
         self.start()
         search = generation._search
 
-        def change_then_search(job, school):
+        def change_then_search(job, school, previous):
             Teacher.objects.filter(pk=self.t1.pk).update(unavailable=["0-0"])
-            return search(job, school)
+            return search(job, school, previous)
 
         with mock.patch.object(generation, "_search", change_then_search):
             job = self.finish("failed")
@@ -71,7 +71,7 @@ class GenerationTests(SchoolCase):
         self.assertFalse(generation.work_once())
         self.start()
 
-        def cancel_then_answer(job, school):
+        def cancel_then_answer(job, school, previous):
             generation.cancel()
             return draft.solver.solve(school, seconds=5)
 
@@ -87,6 +87,53 @@ class GenerationTests(SchoolCase):
         Generation.objects.update(status="running")
         generation.recover()
         self.assertEqual(Generation.objects.latest("pk").status, "failed")
+
+    def repair(self, status=200):
+        return self.change(status, action="generate", keep=True, seconds=15)
+
+    def test_repair_moves_only_what_must_move_and_reports_it(self):
+        self.fill()
+        self.lesson(self.workload(self.a, self.t2, Subject.objects.create(name="Фізика"), per_week=1), 3, 0, self.r2)
+        Teacher.objects.filter(pk=self.t1.pk).update(unavailable=[f"2-{p}" for p in range(7)])
+        self.repair()
+        job = self.finish("solved")
+        self.assertTrue(job.optimal)
+        state = self.client.get(reverse("editor_state")).json()
+        changes = state["changes"]
+        self.assertEqual((len(changes["moved"]), changes["rooms"], changes["added"], changes["removed"]), (1, [], 0, 0))
+        self.assertEqual((changes["moved"][0]["class"], changes["moved"][0]["before"]["day"]), ("7-Б", 2))
+        after = changes["moved"][0]["after"]
+        self.assertTrue(Lesson.objects.filter(workload=self.wb, day=after["day"], period=after["period"]).exists())
+        self.assertTrue(state["publishable"])
+        # The report goes once the draft is no longer what the repair left.
+        self.assertIsNone(self.change(action="undo")["changes"])
+        self.assertTrue(Lesson.objects.filter(workload=self.wb, day=2).exists())
+
+    def test_repair_needs_a_draft_with_something_to_fix(self):
+        self.assertIn("порожня", self.repair(409)["error"])
+        self.fill()
+        self.assertIn("нічого не потрібно", self.repair(409)["error"])
+        Lesson.objects.filter(workload=self.wb).delete()
+        self.repair()
+        self.assertEqual(self.finish("solved").changes, {"moved": [], "rooms": [], "added": 1, "removed": 0})
+
+    def test_report_belongs_to_the_draft_shown(self):
+        self.fill()
+        for day in (2, 3):  # Two repairs in a row, then the second one is undone.
+            Lesson.objects.filter(workload=self.wb).update(day=day)
+            Teacher.objects.filter(pk=self.t1.pk).update(unavailable=[f"{day}-{p}" for p in range(7)])
+            self.repair()
+            self.finish("solved")
+            self.assertEqual(len(self.client.get(reverse("editor_state")).json()["changes"]["moved"]), 1)
+        self.assertIsNone(self.change(action="undo")["changes"])
+
+    def test_impossible_repair_leaves_the_draft_alone(self):
+        self.fill()
+        Teacher.objects.filter(pk=self.t1.pk).update(unavailable=[f"{d}-{p}" for d in range(5) for p in range(7) if d])
+        SchoolClass.objects.update(max_per_day=1)
+        self.repair()
+        self.finish("infeasible")
+        self.assertEqual(sorted(Lesson.objects.values_list("day", flat=True)), [0, 1, 2])
 
     def test_nothing_to_schedule(self):
         self.wa.delete()

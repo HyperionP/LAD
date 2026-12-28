@@ -10,6 +10,8 @@ from django.db import transaction
 from django.utils import timezone
 from lad_solver import Lesson as SolverLesson
 from lad_solver import Status as SolverStatus
+from lad_solver import check, compare, measure
+from lad_solver.changes import known
 
 from . import draft
 from .models import Generation, Lesson, Room, SchoolSettings
@@ -20,7 +22,8 @@ SECONDS = (15, 30, 60, 180, 300)
 CHANGED = "Довідники або навантаження змінилися під час розрахунку. Чернетку не змінено, запустіть складання ще раз."
 
 
-def enqueue(user, seconds) -> Generation:
+def enqueue(user, seconds, keep=False) -> Generation:
+    """Queue a new timetable or, with `keep`, a repair that changes the draft as little as possible."""
     if seconds not in SECONDS:
         raise draft.DraftError("Невідомий ліміт часу.")
     with draft.change():
@@ -29,7 +32,13 @@ def enqueue(user, seconds) -> Generation:
             raise draft.DraftError("Спочатку заповніть навантаження.")
         if not school.periods:
             raise draft.DraftError("Спочатку задайте розклад дзвінків у налаштуваннях.")
-        return Generation.objects.create(created_by=user, seconds=seconds)
+        if keep:
+            lessons = [draft.as_solver(x) for x in draft.draft_lessons()]
+            if not lessons:
+                raise draft.DraftError("Чернетка порожня, тож зберігати нічого. Натисніть «Скласти розклад».")
+            if not check(school, lessons) and not measure(school, lessons).class_gaps:
+                raise draft.DraftError("Чернетка повна, без порушень і вікон у класів. Змінювати нічого не потрібно.")
+        return Generation.objects.create(created_by=user, seconds=seconds, keep=keep)
 
 
 def cancel():
@@ -54,20 +63,21 @@ def work_once() -> bool:
         return True
     try:
         school = draft.build_school(draft.locked_lessons())
-        result = _search(job, school)
+        previous = tuple(draft.as_solver(x) for x in draft.draft_lessons()) if job.keep else None
+        result = _search(job, school, previous)
         if result is not None:
-            _finish(job, school, result)
+            _finish(job, school, result, previous)
     except Exception:
         log.exception("Generation %s failed", job.pk)
         _close(job, Generation.Status.FAILED, ["Під час розрахунку сталася помилка. Подробиці — у журналі обробника."])
     return True
 
 
-def _search(job, school):
+def _search(job, school, previous=None):
     """The solver's result, or None if the job was cancelled."""
     context = multiprocessing.get_context("spawn")
     results = context.Queue()
-    process = context.Process(target=run, args=(school, job.seconds, settings.SOLVER_WORKERS, results), daemon=True)
+    process = context.Process(target=run, args=(school, job.seconds, settings.SOLVER_WORKERS, previous, results), daemon=True)
     process.start()
     try:
         # The limit covers the search; explaining a contradiction and starting up take longer.
@@ -95,7 +105,7 @@ def _close(job, status, messages=(), **fields) -> bool:
         status=status, messages=list(messages), finished=timezone.now(), **fields))
 
 
-def _finish(job, school, result):
+def _finish(job, school, result, previous=None):
     if result.status is SolverStatus.INFEASIBLE:
         _close(job, Generation.Status.INFEASIBLE, [p.message for p in result.problems])
         return
@@ -108,13 +118,26 @@ def _finish(job, school, result):
         if draft.build_school(locks) != school:
             _close(job, Generation.Status.FAILED, [CHANGED])
             return
-        if not _close(job, Generation.Status.SOLVED, optimal=result.optimal):
+        changes = _changes(school, previous, result.lessons) if job.keep else None
+        if not _close(job, Generation.Status.SOLVED, optimal=result.optimal, changes=changes):
             return  # Cancelled at the last moment.
-        draft.remember("Автоматичне складання")
+        draft.remember(draft.REPAIR if job.keep else "Автоматичне складання")
         rooms = dict(Room.objects.values_list("name", "pk"))
         locked = {(x.requirement_id, x.slot, x.week) for x in locks}
         Lesson.objects.all().delete()
         Lesson.objects.bulk_create(_row(x, rooms, locked) for x in result.lessons)
+
+
+def _changes(school, previous, lessons) -> dict:
+    found, items = compare(known(school, previous), lessons), {str(w.pk): w for w in draft.workloads()}
+
+    def place(x):
+        return {"day": x.day, "period": x.period, "week": x.week, "room": x.room_id}
+
+    def pairs(kind):
+        return [{**draft._label(items[a.requirement_id]), "before": place(a), "after": place(b)} for a, b in kind]
+
+    return {"moved": pairs(found.moved), "rooms": pairs(found.rooms), "added": len(found.added), "removed": len(found.removed)}
 
 
 def _row(x: SolverLesson, rooms, locked):

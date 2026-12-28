@@ -117,7 +117,20 @@ def _lesson(x):
 
 
 def _generation(g):
-    return g and {"status": g["status"], "finished": not g["active"], "messages": g["messages"], "proven_optimal": g["optimal"]}
+    return g and {"status": g["status"], "finished": not g["active"], "messages": g["messages"],
+                  "kept_current": g["keep"], "proven_optimal": g["optimal"]}
+
+
+def _changes(c):
+    def place(x):
+        return {"day": x["day"] + 1, "lesson": x["period"] + 1, "week": None if x["week"] is None else WEEKS[x["week"]], "room": x["room"]}
+
+    def pairs(kind):
+        return [
+            {**{k: x[k] for k in ("class", "group", "subject", "teacher")}, "before": place(x["before"]), "after": place(x["after"])}
+            for x in c[kind]]
+
+    return c and {"moved": pairs("moved"), "other_room": pairs("rooms"), "added": c["added"], "removed": c["removed"]}
 
 
 def _summary():
@@ -125,7 +138,7 @@ def _summary():
     return {
         "placed_lessons": len(s["lessons"]), "total_lessons": s["total"], "problems": s["problems"],
         "ready_to_publish": s["publishable"], "quality": s["quality"], "next_undo": s["undo"],
-        "generation": _generation(s["generation"]),
+        "generation": _generation(s["generation"]), "changes_by_latest_repair": _changes(s["changes"]),
     }
 
 
@@ -328,13 +341,16 @@ def clear_draft(user):
     return _summary()
 
 
-@tool(EDIT, "Start automatic scheduling in the background. It replaces every lesson that is not locked and can be undone. "
+@tool(EDIT, "Start automatic scheduling in the background. By default it replaces every lesson that is not locked. With "
+            "keep_current it repairs the current draft instead: fixes violations and places missing lessons while moving "
+            "as few lessons as possible. Prefer that after a change to a timetable people already use. Can be undone. "
             "Then call get_overview every 10-15 seconds until draft.generation.finished is true. If the rules "
             "contradict each other, the messages name the teachers, classes or rooms involved and the draft stays as it was.",
-      {"seconds": {"enum": list(generation.SECONDS), "description": "Search time. 60 suits a school of about 12 classes."}},
+      {"seconds": {"enum": list(generation.SECONDS), "description": "Search time. 60 suits a school of about 12 classes."},
+       "keep_current": {"type": "boolean", "description": "Change the current draft as little as possible. Default false."}},
       destructive=True)
-def start_generation(user, seconds=60):
-    generation.enqueue(user, seconds)
+def start_generation(user, seconds=60, keep_current=False):
+    generation.enqueue(user, seconds, keep_current)
     return _summary()
 
 

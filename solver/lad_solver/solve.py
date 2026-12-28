@@ -7,6 +7,7 @@ from enum import Enum
 
 from ortools.sat.python import cp_model
 
+from .changes import MOVES_PER_CLASS_GAP, known
 from .check import Quality, check, daily_limit, measure
 from .model import Lesson, Problem, School
 from .precheck import precheck
@@ -22,10 +23,14 @@ class Status(Enum):
 class Result:
     status: Status
     lessons: tuple[Lesson, ...] = ()
-    optimal: bool = False  # Proven that wishes cannot be met any better.
+    # Proven that wishes cannot be met any better or, when rescheduling, that fewer changes are impossible.
+    optimal: bool = False
     quality: Quality | None = None
     problems: tuple[Problem, ...] = ()
 
+
+# Part of the time for finding the fewest changes; the rest goes to wishes.
+KEEP_SHARE = 0.7
 
 # A rule that can be switched off while explaining a contradiction: (kind, id).
 Rule = tuple[str, object]
@@ -199,14 +204,44 @@ class _Model:
                 result.append(gap)
         return result
 
+    def _repeat(self, weeks) -> int:
+        """A single modelled week stands for every real one."""
+        return len(self.school.weeks) // len(weeks)
+
+    def keep(self, previous):
+        """Minimise the same cost that changes.change_cost reports. Returns it as an expression."""
+        school, cp = self.school, self.cp
+        moves = rooms = gaps = 0
+        old = {(x.requirement_id, x.week, x.slot): x.room_id for x in previous}
+        for key, room in old.items():
+            stays = self.held.get(key, 0)
+            moves += 1 - stays
+            if room is not None:
+                rooms += stays - sum(self.covering.get((*key, room), ()))
+        for key, var in self.held.items():
+            cp.add_hint(var, key in old)
+        for c in school.classes:
+            weeks = self._weeks(self.by_class[c.id])
+            for w in weeks:
+                busy = {s: sum(self.active[c.id, w, s]) for s in school.slots}
+                gaps += self._repeat(weeks) * sum(self._gaps(busy))
+        # Whole numbers only: with two weeks, a gap of one week is half a gap.
+        cost = (len(school.weeks) * moves + MOVES_PER_CLASS_GAP * gaps) * (len(old) + 1) + rooms
+        cp.minimize(cost)
+        return cost
+
+    def continue_from(self, solver):
+        """Start the next search from the solution just found."""
+        self.cp.clear_hints()
+        for index, value in enumerate(solver.response_proto.solution):
+            self.cp.add_hint(self.cp.get_int_var_from_proto_index(index), value)
+
     def add_wishes(self):
         """Minimise the same cost that check.measure reports."""
         school, cp = self.school, self.cp
         weight, cost = Quality.WEIGHTS, 0
 
-        def repeat(weeks):  # A single modelled week stands for every real one.
-            return len(school.weeks) // len(weeks)
-
+        repeat = self._repeat
         for c in school.classes:
             weeks = self._weeks(self.by_class[c.id])
             for w in weeks:
@@ -315,13 +350,21 @@ def solve(
     workers: int = 8,
     seed: int = 0,
     skip_precheck: bool = False,
+    previous=None,
 ) -> Result:
+    """Build a timetable. With `previous` lessons, repair them instead: change as
+    little as possible and use the wishes only to choose between equal repairs."""
     if not skip_precheck and (problems := precheck(school)):
         return Result(Status.INFEASIBLE, problems=tuple(problems))
 
+    started = time.monotonic()
     model = _Model(school, _rules(school))
-    model.add_wishes()
-    solver, status = model.run(seconds, workers, seed)
+    if previous is None:
+        model.add_wishes()
+        solver, status = model.run(seconds, workers, seed)
+    else:
+        cost = model.keep(known(school, previous))
+        solver, status = model.run(KEEP_SHARE * seconds, workers, seed)
     if status == cp_model.INFEASIBLE:
         return Result(Status.INFEASIBLE, problems=(_explain(school, explain_seconds, workers, seed),))
     if status == cp_model.UNKNOWN:
@@ -330,6 +373,14 @@ def solve(
         raise RuntimeError(f"CP-SAT rejected the model: {model.cp.validate()}")
 
     lessons = model.lessons(solver)
+    if previous is not None:
+        model.continue_from(solver)
+        model.cp.clear_objective()
+        model.cp.add(cost <= round(solver.objective_value))
+        model.add_wishes()
+        better, found = model.run(seconds - (time.monotonic() - started), workers, seed)
+        if found in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            lessons = model.lessons(better)
     if broken := check(school, lessons):
         raise RuntimeError(f"Solver returned a timetable that breaks the rules: {broken}")
     return Result(Status.SOLVED, lessons, status == cp_model.OPTIMAL, measure(school, lessons))

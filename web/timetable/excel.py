@@ -13,6 +13,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from . import draft, records
 from .models import WEEKS, Subject, Workload, natural
+from .summary import WEEKS_NOTE
 
 CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_BYTES, MAX_UNPACKED, MAX_ROWS, MAX_ERRORS = 5_000_000, 60_000_000, 5000, 100
@@ -308,6 +309,58 @@ def timetable_workbook(data: dict, views) -> bytes:
         sheet.column_dimensions[get_column_letter(column)].width = width
     sheet.freeze_panes = "A2"
     sheet.auto_filter.ref = f"A1:I{len(rows) + 1}"
+    return _bytes(book)
+
+
+def summary_workbook(data: dict, school: str, source: str) -> bytes:
+    """The week of all teachers, one A4 landscape page wide."""
+    book = Workbook()
+    sheet, periods, last = book.active, data["periods"], 1 + len(data["days"]) * data["periods"]
+    sheet.title = "Учителі"
+    center, bold = Alignment(horizontal="center", vertical="center", wrap_text=True), Font(bold=True, size=10)
+    thick = Side(style="medium", color="525E75")
+
+    def border(column):
+        return Border(left=thick if column > 1 and (column - 2) % periods == 0 else THIN, top=THIN, bottom=THIN,
+                      right=thick if column == last else THIN)
+
+    _write(sheet.cell(1, 1), f"Розклад учителів · {school} · {source}")
+    sheet.cell(1, 1).font = Font(bold=True, size=13)
+    if data["alternating"]:
+        _write(sheet.cell(2, 1), WEEKS_NOTE)
+        sheet.cell(2, 1).font = Font(color="525E75", size=9)
+    _write(sheet.cell(3, 1), "Учитель")
+    sheet.merge_cells(start_row=3, end_row=4, start_column=1, end_column=1)
+    for day, name in enumerate(data["days"]):
+        start = 2 + day * periods
+        _write(sheet.cell(3, start), name)
+        sheet.merge_cells(start_row=3, end_row=3, start_column=start, end_column=start + periods - 1)
+        for period in range(periods):
+            sheet.cell(4, start + period).value = period + 1
+    for row in (3, 4):
+        for column in range(1, last + 1):
+            cell = sheet.cell(row, column)
+            cell.font, cell.fill, cell.alignment, cell.border = bold, HEAD, center, border(column)
+    for number, row in enumerate(data["rows"], 5):
+        name = sheet.cell(number, 1)
+        _write(name, row["name"])
+        name.font, name.border, name.alignment = bold, border(1), Alignment(vertical="center")
+        for column, lines in enumerate(row["cells"], 2):
+            cell = sheet.cell(number, column)
+            _write(cell, "\n".join(lines) or None)
+            cell.font, cell.alignment, cell.border = Font(size=8 if len(lines) > 1 else 10), center, border(column)
+        sheet.row_dimensions[number].height = 24 if any(len(lines) > 1 for lines in row["cells"]) else 18
+    sheet.column_dimensions["A"].width = max([14, *(len(row["name"]) + 3 for row in data["rows"])])
+    for column in range(2, last + 1):
+        sheet.column_dimensions[get_column_letter(column)].width = 5.7
+    sheet.freeze_panes = "B5"
+    sheet.page_setup.orientation, sheet.page_setup.paperSize = "landscape", sheet.PAPERSIZE_A4
+    sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = 1, 0
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    sheet.print_title_rows = "3:4"
+    sheet.print_options.horizontalCentered = True
+    margins = sheet.page_margins
+    margins.left = margins.right = margins.top = margins.bottom = 0.3
     return _bytes(book)
 
 

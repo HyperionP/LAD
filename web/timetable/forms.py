@@ -91,6 +91,7 @@ class TeacherForm(forms.ModelForm):
     class Meta:
         model = Teacher
         fields = ["name", "unavailable", "undesired"]
+        help_texts = {"name": "Наприклад, Олена Петрівна Коваль. У зведеному розкладі буде «Коваль О.П.»"}
 
 
 class ClassForm(forms.ModelForm):

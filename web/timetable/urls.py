@@ -18,6 +18,7 @@ urlpatterns = [
     path("editor/options/", views.editor_options, name="editor_options"),
     path("editor/change/", views.editor_change, name="editor_change"),
     path("versions/", views.versions, name="versions"),
+    path("summary/", views.teachers_summary, name="summary"),
     path("stats/", views.statistics, name="stats"),
     path("stats/<slug:section>/", views.statistics, name="stats_section"),
     path("stats/<slug:section>/<slug:key>/", views.statistics, name="stats_detail"),

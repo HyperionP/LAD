@@ -9,6 +9,7 @@ import pytest
 from helpers import need, school
 
 from lad_solver import Group, Lesson, Room, SchoolClass, Status, Teacher, check, measure, precheck, solve
+from lad_solver.changes import change_cost
 from lad_solver.check import check_lesson, check_pair
 
 DAYS, PERIODS = 2, 3
@@ -64,7 +65,7 @@ def check_doubles(r, own):
     return pairs(True) >= r.doubles and pairs(False) >= r.alternate_doubles
 
 
-def best_cost(s):
+def best_cost(s, cost_of=lambda s, lessons: measure(s, lessons).cost, ideal=0):
     """Lowest cost over all valid timetables, or None if there are none."""
     best = None
 
@@ -83,7 +84,7 @@ def best_cost(s):
         nonlocal best
         if index == len(choices):
             # The cost is cheap to rule out first; validity is always checked before use.
-            cost = measure(s, lessons).cost
+            cost = cost_of(s, lessons)
             if best is not None and cost >= best:
                 return
             locked = all(
@@ -93,7 +94,7 @@ def best_cost(s):
                 best = cost
             return
         for own in choices[index]:
-            if best == 0:
+            if best == ideal:
                 return
             if not any(clash(one, two) for one in lessons for two in own):
                 place(index + 1, lessons + list(own))
@@ -114,3 +115,21 @@ def test_solver_agrees_with_exhaustive_search(seed):
         assert precheck(s) == []  # A precheck problem must be a real contradiction.
         assert result.status is Status.SOLVED and result.optimal
         assert result.quality.cost == expected
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_repair_makes_the_fewest_changes(seed):
+    s, rng = random_school(seed), random.Random(1000 + seed)
+    # A random timetable, usually against the rules, with a missing or an extra lesson at times.
+    previous = [
+        Lesson(r.id, *slot, rng.choice(["1", "2", None]), week)
+        for r in s.requirements
+        for week, count in ((None, r.per_week), (rng.choice([0, 1]), r.alternate))
+        for slot in rng.sample(s.slots, max(0, count + rng.choice([0, 0, 0, -1, 1])))]
+    expected = best_cost(s, lambda s, lessons: change_cost(s, previous, lessons), (0, 0))
+    result = solve(s, seconds=20, workers=4, skip_precheck=True, previous=previous)
+    if expected is None:
+        assert result.status is Status.INFEASIBLE
+    else:
+        assert result.status is Status.SOLVED and result.optimal
+        assert change_cost(s, previous, result.lessons) == expected

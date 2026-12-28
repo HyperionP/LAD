@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from . import api as programs
-from . import draft, excel, forms, generation, pdf, records, stats
+from . import draft, excel, forms, generation, pdf, records, stats, summary
 from .access import admin_only, scheduler_only
 from .models import (
     AccessKey, Equipment, ImportFile, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
@@ -160,7 +160,7 @@ def editor_change(request, body):
     elif action == "clear":
         draft.clear()
     elif action == "generate":
-        generation.enqueue(request.user, int(body["seconds"]))
+        generation.enqueue(request.user, int(body["seconds"]), keep=body.get("keep") is True)
     elif action == "cancel":
         generation.cancel()
     elif action == "publish":
@@ -307,6 +307,31 @@ def data_delete(request, kind, pk):
 # --- Statistics -------------------------------------------------------------------
 
 
+def _chosen_source(request):
+    """The latest publication, whether to use the draft instead, and what to call it."""
+    publication = Publication.objects.first()
+    is_draft = request.user.can_schedule and (request.GET.get("source") == "draft" or publication is None)
+    if is_draft:
+        return publication, True, "чернетка"
+    return publication, False, publication and (
+        f"версія {publication.pk} від {timezone.localtime(publication.created):%d.%m.%Y}")
+
+
+@login_required
+@require_GET
+def teachers_summary(request):
+    """All teachers' week on one landscape sheet."""
+    if not (request.user.can_schedule or request.user.can_administer):
+        raise PermissionDenied
+    publication, is_draft, source = _chosen_source(request)
+    data = summary.summary(draft.state() if is_draft else publication.data) if is_draft or publication else None
+    if data and data["rows"] and request.GET.get("format") == "xlsx":
+        return _workbook(excel.summary_workbook(data, SchoolSettings.get().name, source), "rozklad-uchyteliv")
+    return render(request, "timetable/summary.html", {
+        "data": data, "source": source, "is_draft": is_draft, "publication": publication,
+        "numbers": range(1, data["periods"] + 1) if data else [], "note": summary.WEEKS_NOTE})
+
+
 @login_required
 @require_GET
 def statistics(request, section=None, key=None):
@@ -320,12 +345,10 @@ def statistics(request, section=None, key=None):
     if not staff and section is not None:
         return redirect("stats")
 
-    publication = Publication.objects.first()
-    is_draft = user.can_schedule and (request.GET.get("source") == "draft" or publication is None)
+    publication, is_draft, source = _chosen_source(request)
     context = {"staff": staff, "is_draft": is_draft, "publication": publication, "section": section}
     if not (is_draft or publication):
         return render(request, "timetable/stats.html", context)
-    source = "чернетка" if is_draft else f"версія {publication.pk} від {timezone.localtime(publication.created):%d.%m.%Y}"
     query = "?source=draft" if is_draft and publication else ""
 
     sort = request.GET.get("sort", "")

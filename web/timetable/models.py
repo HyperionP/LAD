@@ -235,6 +235,8 @@ class Generation(models.Model):
 
     status = models.CharField(max_length=12, choices=Status, default=Status.QUEUED)
     seconds = models.PositiveSmallIntegerField()
+    keep = models.BooleanField(default=False)  # Repair the draft with as few changes as possible.
+    changes = models.JSONField(null=True)  # What such a repair changed.
     optimal = models.BooleanField(default=False)
     messages = models.JSONField(default=list)
     created_by = models.ForeignKey(User, models.SET_NULL, null=True)

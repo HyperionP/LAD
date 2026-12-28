@@ -120,6 +120,16 @@ class OperationTests(ApiCase):
             self.post("undo")
         self.assertEqual(Lesson.objects.count(), 0)
 
+    def test_repair_reports_changes_in_peoples_numbering(self):
+        self.fill()
+        self.post("save_data", {"kind": "teachers", "items": [{"name": "Олена Коваль", "unavailable": "Ср"}]})
+        self.post("start_generation", {"seconds": 15, "keep_current": True})
+        generation.work_once()
+        draft = self.post("get_overview")["draft"]
+        self.assertTrue(draft["generation"]["kept_current"])
+        moved = draft["changes_by_latest_repair"]["moved"]
+        self.assertEqual([(x["class"], x["before"]["day"], x["before"]["lesson"]) for x in moved], [("7-Б", 3, 1)])
+
     def test_every_other_week(self):
         w = self.workload(self.a, self.t2, per_week=0, alternate=1)
         where = {"workload_id": w.pk, "day": 1, "lesson": 1, "every_other_week": True, "week": "even"}
