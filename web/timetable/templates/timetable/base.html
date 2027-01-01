@@ -20,6 +20,7 @@
       {% if user.is_authenticated %}
         <a href="{% url 'home' %}">{% translate "Розклад" %}</a>
         {% if user.can_schedule or user.can_administer or user.teacher %}<a href="{% url 'stats' %}">{% translate "Статистика" %}</a>{% endif %}
+        {% if user.can_schedule or user.can_administer or user.teacher %}<a href="{% url 'substitutions' %}">{% translate "Заміни" %}</a>{% endif %}
         {% if user.can_schedule %}
           <a href="{% url 'editor' %}">{% translate "Чернетка" %}</a>
           <a href="{% url 'data_list' 'workload' %}">{% translate "Дані" %}</a>

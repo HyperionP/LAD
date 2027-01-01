@@ -72,6 +72,22 @@ The starting point is the current draft, not the published version. If the draft
 
 To avoid gaps for classes, LAD may move a few more lessons: one gap weighs as much as three moves. Other wishes, such as teachers' gaps and late starts, only decide between options with the same number of changes, so they may get worse.
 
+## Substitutions
+
+The “Substitutions” page shows the changes of one day. It is based on the published timetable, not the draft.
+
+1. Press “Add absence”, choose the teacher and the days. For part of a day give lesson numbers. LAD does not store the reason.
+2. For each lesson LAD offers the best substitute. Press “Assign”, or “All options” to see every free teacher and why the others cannot. A lesson can also be cancelled.
+3. Print the sheet or download it as Excel.
+
+Teachers of the same subject come first, then those who already have lessons that day, do not have this hour marked as undesired and have had fewer substitutions this month. LAD knows who teaches a subject from the published timetable. If a class is split, the teacher of the other group may take both groups when they fit in the room.
+
+LAD does not offer teachers who are absent, teaching or unavailable at that hour. If a decision stops working, for example because the substitute falls ill or a new timetable is published, the lesson is marked as needing a decision again.
+
+Substitutions do not change the published timetable or the statistics. Schedulers make the decisions and administrators see the whole sheet. Teachers see only their own absences and substitutions.
+
+If there are lessons every other week, an administrator must first set “Day of an odd week” in the settings. A teacher who appears in absences or substitutions cannot be deleted. If such a teacher has left, mark all their hours as unavailable and they will no longer be offered.
+
 ## Statistics
 
 The “Statistics” page covers the published timetable or the draft.
@@ -155,6 +171,7 @@ The `.mo` file is kept in the repository too, so running LAD does not need gette
 | `timetable/records.py` | Reading and saving data for Excel and the API. |
 | `timetable/excel.py` | Excel workbooks: import and export. |
 | `timetable/summary.py` | The timetable of all teachers on one sheet. |
+| `timetable/substitutions.py` | Absences, ranking of substitutes, decisions. |
 | `timetable/stats.py` | Statistics. |
 | `timetable/pdf.py` | Statistics as PDF, with the DejaVu font in `timetable/fonts/`. |
 | `timetable/tools.py` | Operations for agents, their schemas and access levels. |

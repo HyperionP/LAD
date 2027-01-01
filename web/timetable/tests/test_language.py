@@ -14,7 +14,7 @@ from openpyxl import load_workbook
 
 from timetable import draft, excel, generation, languages, records, stats
 from timetable.models import (
-    DraftSnapshot, Equipment, Generation, Group, Lesson, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject,
+    Absence, DraftSnapshot, Equipment, Generation, Group, Lesson, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject,
     Teacher, User, Workload,
 )
 from timetable.views import KINDS
@@ -92,7 +92,7 @@ class EnglishTests(LanguageCase):
     def test_no_page_has_ukrainian_left(self):
         pages = [reverse(x) for x in (
             "home", "editor", "editor_state", "versions", "summary", "stats", "excel", "access_keys", "settings", "users",
-            "user_new", "password")]
+            "user_new", "password", "substitutions", "absence_new")]
         pages += [reverse("user_edit", args=[self.user.pk]), reverse("user_password", args=[self.user.pk]), "/nowhere/"]
         for kind in ("classes", "teachers", "subjects", "rooms", "room-types", "equipment", "workload"):
             item = KINDS[kind].model.objects.first()
@@ -102,6 +102,10 @@ class EnglishTests(LanguageCase):
             if published:
                 self.publish()
                 pages += ["/summary/?source=draft", "/stats/?source=draft"]
+                absence = Absence.objects.create(teacher=self.ann, start="2030-09-03", end="2030-09-04")
+                pages += ["/substitutions/?date=2030-09-03", "/substitutions/?date=2030-09-07",
+                          reverse("substitution_choice", args=["2030-09-03", absence.pk, 0]),
+                          reverse("absence_edit", args=[absence.pk]), reverse("absence_delete", args=[absence.pk])]
                 for section in ("teachers", "classes", "rooms", "subjects"):
                     with translation.override("en"):
                         name = next(iter(stats.Statistics.of_draft().by[section]))
@@ -116,7 +120,8 @@ class EnglishTests(LanguageCase):
 
     def test_downloads(self):
         self.publish()
-        for page in ("/?format=xlsx", "/summary/?format=xlsx", "/stats/?format=xlsx", reverse("excel_data"),
+        Absence.objects.create(teacher=self.ann, start="2030-09-03", end="2030-09-03")
+        for page in ("/substitutions/?date=2030-09-03&format=xlsx", "/?format=xlsx", "/summary/?format=xlsx", "/stats/?format=xlsx", reverse("excel_data"),
                      reverse("excel_template"), reverse("excel_timetable")):
             with self.subTest(page=page):
                 book = load_workbook(io.BytesIO(self.client.get(page).content))

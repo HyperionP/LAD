@@ -7,8 +7,8 @@ from django.utils.translation import gettext_lazy as _
 
 from .languages import local
 from .models import (
-    AccessKey, Bell, Equipment, Group, LoginFailure, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
-    natural,
+    Absence, AccessKey, Bell, Equipment, Group, LoginFailure, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User,
+    Workload, natural,
 )
 
 
@@ -151,6 +151,24 @@ class WorkloadForm(forms.ModelForm):
         else:
             self.instance.group, self.instance.school_class = None, SchoolClass.objects.get(pk=pk)
         return self.cleaned_data["audience"]
+
+
+class AbsenceForm(forms.ModelForm):
+    class Meta:
+        model = Absence
+        fields = ["teacher", "start", "end", "first_lesson", "last_lesson"]
+        widgets = {name: forms.DateInput({"type": "date"}, format="%Y-%m-%d") for name in ("start", "end")}
+        help_texts = {"end": _("Порожньо — той самий день.")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["end"].required = False
+
+    def clean(self):
+        data = super().clean()
+        if "end" not in self.errors and not data.get("end"):
+            data["end"] = data.get("start")
+        return data
 
 
 class ImportForm(forms.Form):

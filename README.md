@@ -17,6 +17,7 @@
 - **Reference data and workload.** Classes, groups, teachers, subjects, rooms, lessons per week and availability.
 - **Automatic scheduling.** Lessons are assigned to times and rooms with regard to when teachers, classes and groups are busy. A lesson can require a particular room, or allow a choice by type, equipment and capacity.
 - **Weekly timetable editor.** View by class, teacher or room, move lessons by hand with clash checks, and lock lessons before scheduling again.
+- **Daily substitutions.** Record an absence, choose from ranked substitutes and print the change sheet.
 - **Drafts and publishing.** The scheduler checks the timetable before publishing it. The published timetable can be viewed on a phone and printed.
 
 ## Roles
@@ -24,10 +25,10 @@
 | Role | Access |
 | --- | --- |
 | Administrator | Users, roles and school settings. |
-| Scheduler | Reference data, workload, automatic scheduling, editing and publishing. |
-| Teacher | Their own published timetable. |
+| Scheduler | Reference data, workload, automatic scheduling, editing, publishing and substitutions. |
+| Teacher | Their own published timetable and substitutions. |
 | Pupils and parents | The published class timetable, if the school allows it. |
 
 ## Development plan
 
-[PLAN.md](PLAN.md) (in Ukrainian) holds the agreed rules, an analysis of the features of the “Rector” program, the scheduling rules, the interface concept, the proposed technical stack and the pilot criteria. Excel import and export and access for agents (MCP and HTTP API) already work and are described in [web/README.md](web/README.md). Substitutions for particular dates are planned for after the pilot.
+[PLAN.md](PLAN.md) (in Ukrainian) holds the agreed rules, an analysis of the features of the “Rector” program, the scheduling rules, the interface concept, the proposed technical stack and the pilot criteria. Excel import and export and access for agents (MCP and HTTP API) already work and are described in [web/README.md](web/README.md).

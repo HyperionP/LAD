@@ -199,6 +199,15 @@ msgstr "every week"
 msgid "Розклад учителів"
 msgstr "Teachers’ timetable"
 
+msgid "Заміни"
+msgstr "Substitutions"
+
+msgid "Відсутність"
+msgstr "Absence"
+
+msgid "Заміна"
+msgstr "Substitute"
+
 msgid "Статистика"
 msgstr "Statistics"
 
@@ -226,6 +235,9 @@ msgstr "The split “%(split)s” must have at least two groups."
 
 msgid "Клас або підгрупа"
 msgstr "Class or group"
+
+msgid "Порожньо — той самий день."
+msgstr "Leave empty for the same day."
 
 msgid "Файл .xlsx"
 msgstr ".xlsx file"
@@ -509,6 +521,36 @@ msgstr "Where the key is used, for example “Claude on my laptop”."
 msgid "дозволено"
 msgstr "allowed"
 
+msgid "перший день"
+msgstr "first day"
+
+msgid "останній день"
+msgstr "last day"
+
+msgid "з уроку"
+msgstr "from lesson"
+
+msgid "Для відсутності на частину дня. Порожньо — з першого уроку."
+msgstr "For an absence of part of a day. Leave empty to start from the first lesson."
+
+msgid "до уроку"
+msgstr "to lesson"
+
+msgid "Включно. Порожньо — до останнього уроку."
+msgstr "Inclusive. Leave empty to run to the last lesson."
+
+msgid "Останній день не може бути раніше за перший."
+msgstr "The last day cannot be before the first one."
+
+msgid "Номери уроків можна вказати лише для відсутності на один день."
+msgstr "Lesson numbers can be given only for an absence of one day."
+
+msgid "Останній урок не може бути раніше за перший."
+msgstr "The last lesson cannot be before the first one."
+
+msgid "Для цього вчителя вже записано відсутність у ці дні. Змініть наявний запис."
+msgstr "An absence of this teacher is already recorded for these days. Change the existing one."
+
 msgid "Статистика розкладу"
 msgstr "Timetable statistics"
 
@@ -749,6 +791,42 @@ msgstr "Last lesson"
 msgid "Уроків"
 msgstr "Lessons"
 
+msgid "не призначено"
+msgstr "not assigned"
+
+msgid "урок скасовано"
+msgstr "lesson cancelled"
+
+#, python-format
+msgid "%(name)s — потрібна інша заміна: %(reason)s"
+msgstr "%(name)s — another substitute is needed: %(reason)s"
+
+#, python-format
+msgid "%(name)s (підгрупи разом)"
+msgstr "%(name)s (groups together)"
+
+msgid "Цього уроку вже немає в опублікованому розкладі"
+msgstr "This lesson is no longer in the published timetable"
+
+#, python-format
+msgid "%(teacher)s: відсутність у цей час"
+msgstr "%(teacher)s is absent at this time"
+
+#, python-format
+msgid "%(teacher)s уже замінює в %(audience)s"
+msgstr "%(teacher)s is already substituting in %(audience)s"
+
+#, python-format
+msgid "%(teacher)s: обидві підгрупи не вмістяться в кабінеті %(room)s"
+msgstr "%(teacher)s: both groups will not fit in room %(room)s"
+
+#, python-format
+msgid "%(teacher)s не працює в цей час"
+msgstr "%(teacher)s does not work at this time"
+
+msgid "Цього уроку вже немає. Перелік оновлено."
+msgstr "This lesson no longer exists. The list has been refreshed."
+
 msgid "Дві позначки в клітинці: угорі — непарний тиждень, унизу — парний."
 msgstr "Two entries in a cell: the odd week above, the even week below."
 
@@ -775,6 +853,41 @@ msgstr "Something went wrong"
 
 msgid "Спробуйте ще раз. Якщо помилка повториться, зверніться до адміністратора."
 msgstr "Try again. If the error repeats, contact the administrator."
+
+msgid "Вилучити відсутність?"
+msgstr "Delete the absence?"
+
+msgid "Разом із нею зникнуть призначені заміни:"
+msgstr "Substitutions that will be deleted with it:"
+
+msgid "Цю дію не можна скасувати."
+msgstr "This cannot be undone."
+
+msgid "Вилучити"
+msgstr "Delete"
+
+msgid "Скасувати"
+msgstr "Cancel"
+
+msgid "Додати відсутність"
+msgstr "Add absence"
+
+msgid "Причину LAD не зберігає."
+msgstr "LAD does not store the reason."
+
+msgid "Зберегти"
+msgstr "Save"
+
+#, python-format
+msgid "Змінити %(name)s"
+msgstr "Change %(name)s"
+
+msgid "Змінити"
+msgstr "Change"
+
+#, python-format
+msgid "Вилучити %(name)s"
+msgstr "Delete %(name)s"
 
 msgid "Агенти"
 msgstr "Agents"
@@ -871,20 +984,11 @@ msgstr "Sign in"
 msgid "Вилучити «%(instance)s»?"
 msgstr "Delete “%(instance)s”?"
 
-msgid "Цю дію не можна скасувати."
-msgstr "This cannot be undone."
-
 msgid "Розставлені уроки цього навантаження також зникнуть із чернетки."
 msgstr "The placed lessons of this workload will also disappear from the draft."
 
 msgid "Опубліковані розклади не зміняться."
 msgstr "Published timetables will not change."
-
-msgid "Вилучити"
-msgstr "Delete"
-
-msgid "Скасувати"
-msgstr "Cancel"
 
 #, python-format
 msgid "Додати %(one)s"
@@ -892,9 +996,6 @@ msgstr "Add %(one)s"
 
 msgid "Підгрупи з однаковою назвою поділу завжди навчаються одночасно, зокрема з різних предметів. Різні поділи можуть мати спільних учнів, тому одночасно не навчаються. Кількість уроків у підгруп одного поділу має бути однаковою."
 msgstr "Groups with the same split name always study at the same time, possibly different subjects. Different splits may share pupils, so they never study at the same time. Groups of one split must have the same number of lessons."
-
-msgid "Зберегти"
-msgstr "Save"
 
 msgid "Зберегти й додати ще"
 msgstr "Save and add another"
@@ -907,10 +1008,6 @@ msgstr "Show"
 
 msgid "Разом уроків на тиждень (кожна підгрупа окремо):"
 msgstr "Total lessons a week (each group separately):"
-
-#, python-format
-msgid "Вилучити %(name)s"
-msgstr "Delete %(name)s"
 
 msgid "Тут ще порожньо."
 msgstr "Nothing here yet."
@@ -1144,6 +1241,113 @@ msgstr "Show all"
 msgid "Знайти"
 msgstr "Find"
 
+msgid "Вибір заміни"
+msgstr "Choosing a substitute"
+
+#, python-format
+msgid "%(number)s урок"
+msgstr "lesson %(number)s"
+
+msgid "відсутність:"
+msgstr "absent:"
+
+msgid "зараз:"
+msgstr "now:"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Найкращі варіанти — угорі: спершу ті, хто викладає цей предмет, далі ті, хто вже є в закладі й мав менше замін цього місяця."
+msgstr "The best options are at the top: first those who teach this subject, then those who are already at school and have had fewer substitutions this month."
+
+msgid "Чому"
+msgstr "Why"
+
+msgid "Замін за місяць"
+msgstr "Substitutions this month"
+
+msgid "викладає предмет"
+msgstr "teaches the subject"
+
+msgid "знає клас"
+msgstr "knows the class"
+
+msgid "дві підгрупи разом"
+msgstr "two groups together"
+
+msgid "цього дня немає уроків"
+msgstr "no lessons that day"
+
+msgid "небажана година"
+msgstr "undesired hour"
+
+#, python-format
+msgid "Призначити: %(name)s"
+msgstr "Assign: %(name)s"
+
+msgid "Призначити"
+msgstr "Assign"
+
+msgid "Вільних учителів немає. Урок можна скасувати."
+msgstr "No teacher is free. The lesson can be cancelled."
+
+msgid "Скасувати урок"
+msgstr "Cancel the lesson"
+
+msgid "Зняти рішення"
+msgstr "Withdraw the decision"
+
+msgid "Хто не може"
+msgstr "Who cannot"
+
+msgid "Дата"
+msgstr "Date"
+
+msgid "Сьогодні"
+msgstr "Today"
+
+msgid "Розклад ще не опубліковано. Заміни складаються за опублікованим розкладом."
+msgstr "No timetable has been published yet. Substitutions are based on the published timetable."
+
+msgid "У розкладі є уроки через тиждень, але не вказано, який тиждень непарний. Адміністратор має заповнити «День непарного тижня» в налаштуваннях."
+msgstr "The timetable has lessons every other week, but it is not set which week is odd. An administrator has to fill in “Day of an odd week” in the settings."
+
+msgid "Відкрити налаштування"
+msgstr "Open the settings"
+
+msgid "Уроків, які потребують рішення:"
+msgstr "Lessons that need a decision:"
+
+msgid "Рішення прийнято щодо всіх уроків."
+msgstr "All lessons are decided."
+
+msgid "Прибрати"
+msgstr "Remove"
+
+msgid "інший предмет"
+msgstr "other subject"
+
+msgid "Усі варіанти"
+msgstr "All options"
+
+msgid "Цього дня уроків немає."
+msgstr "There are no lessons on this day."
+
+msgid "Цього дня у вас немає замін."
+msgstr "You have no substitutions on this day."
+
+msgid "У відсутніх учителів цього дня немає уроків."
+msgstr "The absent teachers have no lessons on this day."
+
+msgid "На цей день відсутностей не записано."
+msgstr "No absences are recorded for this day."
+
+msgid "Відсутні цього дня"
+msgstr "Absent on this day"
+
+msgid "Інші поточні й майбутні відсутності"
+msgstr "Other current and future absences"
+
 msgid "Уроків ще немає."
 msgstr "No lessons yet."
 
@@ -1273,6 +1477,13 @@ msgstr "Saved: %(name)s"
 #, python-format
 msgid "Вилучено: %(name)s"
 msgstr "Deleted: %(name)s"
+
+msgid "zaminy"
+msgstr "substitutions"
+
+#, python-format
+msgid "Знято замін, які більше не потрібні: %(number)s"
+msgstr "Substitutions removed because they are no longer needed: %(number)s"
 
 msgid "чернетка"
 msgstr "draft"

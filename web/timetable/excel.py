@@ -375,6 +375,32 @@ def summary_workbook(data: dict, school: str, source: str) -> bytes:
 
 # --- Statistics -------------------------------------------------------------------
 
+def substitutions_workbook(day, rows, school: str) -> bytes:
+    """The change sheet of one day, one A4 landscape page wide."""
+    book = Workbook()
+    sheet = book.active
+    sheet.title = str(_("Заміни"))
+    _write(sheet.cell(1, 1), f"{_('Заміни')} · {day.name}, {day.date:%d.%m.%Y} · {school}")
+    sheet.cell(1, 1).font = Font(bold=True, size=13)
+    heads = (_("Урок"), _("Час"), _("Клас"), _("Предмет"), _("Відсутність"), _("Заміна"), _("Кабінет"))
+    lines = [(x.number, day.time(x), x.audience, x.subject, x.absence.teacher.name, x.result, x.room) for x in rows]
+    for number, line in enumerate((heads, *lines), 3):
+        for column, value in enumerate(line, 1):
+            cell = sheet.cell(number, column)
+            _write(cell, value)
+            cell.border, cell.alignment = BOX, Alignment(vertical="center", wrap_text=True)
+            if number == 3:
+                cell.font, cell.fill = Font(bold=True), HEAD
+    for column, width in enumerate((7, 14, 16, 24, 28, 34, 16), 1):
+        sheet.column_dimensions[get_column_letter(column)].width = width
+    sheet.freeze_panes = "A4"
+    sheet.page_setup.orientation, sheet.page_setup.paperSize = "landscape", sheet.PAPERSIZE_A4
+    sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight = 1, 0
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    sheet.print_title_rows = "3:3"
+    return _bytes(book)
+
+
 def statistics_workbook(reports, school: str, source: str) -> bytes:
     """One sheet per report. Numbers stay numbers, so they can be sorted and summed."""
     book = Workbook()

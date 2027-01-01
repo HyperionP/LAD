@@ -1,0 +1,5 @@
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Відсутність" %}{% endblock %}
+{% block content %}<form method="post" class="card form"><h1>{% if instance %}{{ instance }}{% else %}{% translate "Додати відсутність" %}{% endif %}</h1>{% csrf_token %}
+{% include "timetable/fields.html" %}
+<p class="muted">{% translate "Причину LAD не зберігає." %}</p>
+<div class="buttons"><button class="primary">{% translate "Зберегти" %}</button><a class="button" href="{% url 'substitutions' %}">{% translate "Скасувати" %}</a></div></form>{% endblock %}

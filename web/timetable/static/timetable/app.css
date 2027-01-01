@@ -257,7 +257,7 @@ td.over { box-shadow: inset 0 0 0 2px var(--primary); }
 
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
-  body { background: #fff; }
+  :root, body { background: #fff; }
   .topbar, .no-print, .messages, .tabs, #mobile-day, #day-list, .viewer .directory { display: none !important; }
   .workspace { padding: 0; max-width: none; }
   .page-heading { margin-bottom: 4mm; }
@@ -369,3 +369,34 @@ pre { background: #f3f4fa; border-radius: 8px; padding: 10px 12px; overflow-x: a
 #changes li { padding: 7px 0; border-top: 1px solid #e9ecf3; font-size: 12px; line-height: 1.4; }
 #changes li .link { display: block; font-weight: 600; font-size: 13px; text-align: left; }
 #changes li span { color: var(--muted); }
+
+/* Substitutions */
+.only-print { display: none; }
+.filters input { border: 1px solid #bcc4d4; border-radius: 7px; padding: 6px 9px; }
+.plain { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5; }
+.plain li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding: 9px 0; border-top: 1px solid #e9ecf3; }
+.changes-sheet .who, .changes-sheet td .muted { white-space: nowrap; }
+@media screen and (max-width: 780px) {
+  .changes-sheet table, .changes-sheet tbody { display: block; }
+  .changes-sheet thead { display: none; }
+  .changes-sheet tr { display: flex; flex-wrap: wrap; gap: 3px 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
+  .changes-sheet tr:first-child { border-top: 0; }
+  .changes-sheet td { border: 0; padding: 0; }
+  .changes-sheet td[data-label] { flex-basis: 100%; }
+  .changes-sheet td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+  .changes-sheet .who { font-weight: 700; }
+  .changes-sheet .actions { flex-basis: 100%; margin-top: 6px; text-align: left; white-space: normal; }
+  .changes-sheet .actions button { margin-bottom: 4px; }
+}
+.tags { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; }
+.tags li { padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.tags .good { background: #e7f6f0; color: #17604f; }
+.tags .bad { background: #fdf3e1; color: #6b4512; }
+@media print {
+  .only-print { display: inline; }
+  .changes-sheet .page-heading h1 { display: block; }
+  .changes-sheet .card { border: 0; border-radius: 0; overflow: visible; }
+  .changes-sheet table { border-collapse: collapse; }
+  .changes-sheet .list th, .changes-sheet .list td { border: 0.2mm solid #888; padding: 1.5mm 2mm; font-size: 10pt; }
+  .changes-sheet tr { break-inside: avoid; }
+}

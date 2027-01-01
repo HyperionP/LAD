@@ -1,0 +1,5 @@
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Вилучення" %}{% endblock %}
+{% block content %}<form method="post" class="card narrow">{% csrf_token %}<h1>{% translate "Вилучити відсутність?" %}</h1>
+<p><strong>{{ absence }}</strong>, {{ absence.start|date:"d.m.Y" }}{% if absence.end != absence.start %} – {{ absence.end|date:"d.m.Y" }}{% endif %}</p>
+<p>{% if number %}{% translate "Разом із нею зникнуть призначені заміни:" %} {{ number }}. {% endif %}{% translate "Цю дію не можна скасувати." %}</p>
+<div class="buttons"><button class="danger">{% translate "Вилучити" %}</button><a class="button" href="{% url 'substitutions' %}?date={{ absence.start|date:'Y-m-d' }}">{% translate "Скасувати" %}</a></div></form>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Вибір заміни" %}{% endblock %}
+{% block content %}<div class="page-heading row"><div><h1>{{ row.audience }} · {{ row.subject }}</h1>
+<p>{{ day.name }}, {{ day.date|date:"d.m.Y" }} · {% blocktranslate with number=row.number %}{{ number }} урок{% endblocktranslate %}, {{ time }} · {% translate "відсутність:" %} {{ row.absence.teacher }}{% if row.decision %} · {% translate "зараз:" %} {{ row.result }}{% endif %}</p></div>
+<a class="button" href="{% url 'substitutions' %}?date={{ day.date|date:'Y-m-d' }}">{% translate "Назад" %}</a></div>
+<form method="post">{% csrf_token %}
+{% if candidates %}<p class="muted">{% translate "Найкращі варіанти — угорі: спершу ті, хто викладає цей предмет, далі ті, хто вже є в закладі й мав менше замін цього місяця." %}</p>
+<div class="card flush table-wrap"><table class="list"><thead><tr><th scope="col">{% translate "Учитель" %}</th><th scope="col">{% translate "Чому" %}</th><th scope="col">{% translate "Замін за місяць" %}</th><th scope="col"><span class="sr">{% translate "Дії" %}</span></th></tr></thead><tbody>
+{% for c in candidates %}<tr><th scope="row">{{ c.teacher }}</th><td><ul class="tags">{% if c.subject %}<li class="good">{% translate "викладає предмет" %}</li>{% endif %}{% if c.known %}<li class="good">{% translate "знає клас" %}</li>{% endif %}{% if c.together %}<li class="bad">{% translate "дві підгрупи разом" %}</li>{% elif not c.at_school %}<li class="bad">{% translate "цього дня немає уроків" %}</li>{% endif %}{% if c.undesired %}<li class="bad">{% translate "небажана година" %}</li>{% endif %}</ul></td><td>{{ c.month }}</td>
+<td class="actions"><button name="teacher" value="{{ c.teacher.pk }}"{% if forloop.first %} class="primary"{% endif %} aria-label="{% blocktranslate with name=c.teacher.name %}Призначити: {{ name }}{% endblocktranslate %}">{% translate "Призначити" %}</button></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="card">{% translate "Вільних учителів немає. Урок можна скасувати." %}</p>{% endif %}
+<div class="buttons keys"><button name="action" value="cancel">{% translate "Скасувати урок" %}</button>{% if row.decision %}<button name="action" value="withdraw">{% translate "Зняти рішення" %}</button>{% endif %}</div></form>
+{% if others %}<details class="keys"><summary>{% translate "Хто не може" %} ({{ others|length }})</summary><ul>{% for teacher, reason in others %}<li>{{ reason }}</li>{% endfor %}</ul></details>{% endif %}
+{% endblock %}

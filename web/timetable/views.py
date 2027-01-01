@@ -16,12 +16,12 @@ from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_GET, require_POST
 
 from . import api as programs
-from . import draft, excel, forms, generation, pdf, records, stats, summary
+from . import draft, excel, forms, generation, pdf, records, stats, substitutions, summary
 from .access import admin_only, scheduler_only
 from .languages import local, number
 from .models import (
-    AccessKey, Equipment, ImportFile, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
-    natural,
+    Absence, AccessKey, Equipment, ImportFile, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User,
+    Workload, natural,
 )
 
 # --- Published timetable ----------------------------------------------------------
@@ -29,10 +29,7 @@ from .models import (
 
 def current_week(settings):
     """0 for an odd week, 1 for an even one, None if not configured."""
-    if settings.odd_week_from is None:
-        return None
-    start = settings.odd_week_from - timezone.timedelta(days=settings.odd_week_from.weekday())
-    return (timezone.localdate() - start).days // 7 % 2
+    return substitutions.week_of(settings, timezone.localdate())
 
 
 def _payload(data, lessons, views):
@@ -310,6 +307,116 @@ def data_delete(request, kind, pk):
             messages.success(request, _("Вилучено: %(name)s") % {"name": name})
         return redirect("data_list", kind)
     return render(request, "timetable/confirm_delete.html", {"kind": kind, "kinds": KINDS, "k": k, "instance": instance})
+
+
+# --- Substitutions ----------------------------------------------------------------
+
+
+def _date(text):
+    try:
+        found = timezone.datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError:
+        raise Http404 from None
+    if not 2000 <= found.year <= 2100:
+        raise Http404
+    return found
+
+
+def _school_day(date, step):
+    """The date itself (step 0) or its neighbour, skipping days without lessons."""
+    days = SchoolSettings.get().days
+    date += timezone.timedelta(days=step)
+    while date.weekday() >= days:
+        date += timezone.timedelta(days=step or 1)
+    return date
+
+
+def _day_url(date):
+    return f"{reverse('substitutions')}?date={date:%Y-%m-%d}"
+
+
+@login_required
+@require_GET
+def substitution_day(request):
+    """The changes of one day. Teachers see only the lines that concern them."""
+    user, own = request.user, getattr(request.user, "teacher", None)
+    staff = user.can_schedule or user.can_administer
+    if not (staff or own):
+        raise PermissionDenied
+    today = timezone.localdate()
+    date = _date(request.GET["date"]) if request.GET.get("date") else _school_day(today, 0)
+    day = substitutions.Day(date)
+    rows = day.rows if staff else [
+        x for x in day.rows if x.absence.teacher_id == own.pk or x.decision and x.decision.teacher_id == own.pk]
+    if rows and request.GET.get("format") == "xlsx":
+        content = excel.substitutions_workbook(day, rows, SchoolSettings.get().name)
+        response = HttpResponse(content, content_type=excel.CONTENT_TYPE)
+        response["Content-Disposition"] = f'attachment; filename="{_("zaminy")}-{date:%Y-%m-%d}.xlsx"'
+        return response
+    context = {
+        "day": day, "today": today, "open": sum(x.open for x in rows), "staff": staff,
+        "previous": _school_day(date, -1), "next": _school_day(date, 1),
+        "rows": [(x, day.time(x), day.candidates(x)[0][:1] if user.can_schedule and x.open and x.lesson else []) for x in rows]}
+    if user.can_schedule:
+        context["upcoming"] = (
+            Absence.objects.filter(end__gte=today).exclude(pk__in=[x.pk for x in day.absences]).select_related("teacher"))
+    return render(request, "timetable/substitutions.html", context)
+
+
+@scheduler_only
+def substitution_choice(request, day, absence, period):
+    date = _date(day)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "withdraw":
+                substitutions.withdraw(date, absence, period)
+            elif action == "cancel":
+                substitutions.decide(request.user, date, absence, period, None)
+            elif (request.POST.get("teacher") or "").isdecimal():
+                teacher = get_object_or_404(Teacher, pk=request.POST["teacher"])
+                substitutions.decide(request.user, date, absence, period, teacher)
+            else:
+                raise Http404
+        except substitutions.SubstitutionError as error:
+            messages.error(request, str(error))
+        return redirect(_day_url(date))
+    found = substitutions.Day(date)
+    row = found.find(absence, period)
+    if row is None or row.lesson is None:
+        messages.error(request, _("Цього уроку вже немає. Перелік оновлено."))
+        return redirect(_day_url(date))
+    candidates, others = found.candidates(row)
+    return render(request, "timetable/substitution_choice.html", {
+        "day": found, "row": row, "time": found.time(row), "candidates": candidates, "others": others})
+
+
+@scheduler_only
+def absence_edit(request, pk=None):
+    instance = get_object_or_404(Absence, pk=pk) if pk else None
+    initial = {}
+    if instance is None and request.GET.get("date"):
+        initial["start"] = _date(request.GET["date"])
+    form = forms.AbsenceForm(request.POST or None, instance=instance, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        dropped = substitutions.save_absence(form)
+        messages.success(request, _("Збережено: %(name)s") % {"name": form.instance})
+        if dropped:
+            messages.warning(request, _("Знято замін, які більше не потрібні: %(number)s") % {"number": dropped})
+        return redirect(_day_url(_school_day(form.instance.start, 0)))
+    return render(request, "timetable/absence_form.html", {"form": form, "instance": instance},
+                  status=422 if request.method == "POST" else 200)
+
+
+@scheduler_only
+def absence_delete(request, pk):
+    instance = get_object_or_404(Absence.objects.select_related("teacher"), pk=pk)
+    if request.method == "POST":
+        start, name = instance.start, str(instance)
+        instance.delete()
+        messages.success(request, _("Вилучено: %(name)s") % {"name": name})
+        return redirect(_day_url(_school_day(start, 0)))
+    return render(request, "timetable/absence_delete.html", {"absence": instance, "number": instance.substitutions.count()})
 
 
 # --- Statistics -------------------------------------------------------------------

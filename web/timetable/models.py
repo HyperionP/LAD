@@ -290,3 +290,60 @@ class AccessKey(models.Model):
 
     class Meta:
         ordering = ["-pk"]
+
+
+class Absence(models.Model):
+    """A teacher is away. The reason is deliberately not stored: it is often about health."""
+
+    teacher = models.ForeignKey(Teacher, models.PROTECT, verbose_name=_("учитель"), related_name="absences")
+    start = models.DateField(_("перший день"))
+    end = models.DateField(_("останній день"))
+    # Numbers as people count them, only for an absence within one day.
+    first_lesson = models.PositiveSmallIntegerField(
+        _("з уроку"), null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text=_("Для відсутності на частину дня. Порожньо — з першого уроку."))
+    last_lesson = models.PositiveSmallIntegerField(
+        _("до уроку"), null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text=_("Включно. Порожньо — до останнього уроку."))
+
+    class Meta:
+        ordering = ["start", "teacher__name"]
+
+    def __str__(self):
+        return self.teacher.name
+
+    def covers(self, date, period):
+        return (self.start <= date <= self.end and period + 1 >= (self.first_lesson or 1)
+                and (self.last_lesson is None or period + 1 <= self.last_lesson))
+
+    def clean(self):
+        if not (self.start and self.end):
+            return
+        if self.end < self.start:
+            raise ValidationError({"end": _("Останній день не може бути раніше за перший.")})
+        if (self.first_lesson or self.last_lesson) and self.start != self.end:
+            raise ValidationError(_("Номери уроків можна вказати лише для відсутності на один день."))
+        if self.first_lesson and self.last_lesson and self.last_lesson < self.first_lesson:
+            raise ValidationError({"last_lesson": _("Останній урок не може бути раніше за перший.")})
+        others = Absence.objects.exclude(pk=self.pk).filter(start__lte=self.end, end__gte=self.start)
+        if self.teacher_id and others.filter(teacher=self.teacher_id).exists():
+            raise ValidationError(_("Для цього вчителя вже записано відсутність у ці дні. Змініть наявний запис."))
+
+
+class Substitution(models.Model):
+    """What was decided about one lesson of an absent teacher. It names the lesson itself,
+    because the timetable may be published anew."""
+
+    absence = models.ForeignKey(Absence, models.CASCADE, related_name="substitutions")
+    date = models.DateField()
+    period = models.PositiveSmallIntegerField()
+    class_name = models.CharField(max_length=20)
+    group_name = models.CharField(max_length=30, blank=True)
+    subject = models.CharField(max_length=100)
+    room = models.CharField(max_length=50, blank=True)
+    teacher = models.ForeignKey(Teacher, models.PROTECT, null=True, related_name="substitutions")  # None: cancelled.
+    created_by = models.ForeignKey(User, models.SET_NULL, null=True)
+    created = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["absence", "date", "period"], name="one_decision_per_lesson")]
