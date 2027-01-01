@@ -1,13 +1,13 @@
-{% extends "timetable/base.html" %}{% load static %}{% block title %}Розклад учителів{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "Розклад учителів" %}{% endblock %}
 {% block head %}<script type="module" src="{% static 'timetable/stats.js' %}"></script>{% endblock %}
 {% block content %}<div class="summary">
-<div class="page-heading row"><div><h1>Розклад учителів</h1>{% if source %}<p>{{ school_name }} · {{ source }}</p>{% endif %}</div>
-{% if data.rows %}<div class="buttons no-print"><a class="button" href="?{% if is_draft %}source=draft&amp;{% endif %}format=xlsx">Excel</a><button id="print">Друкувати</button></div>{% endif %}</div>
-{% if user.can_schedule and publication %}<div class="view-bar no-print" role="group" aria-label="Джерело даних"><a href="?"{% if not is_draft %} aria-current="true"{% endif %}>Опублікований розклад</a><a href="?source=draft"{% if is_draft %} aria-current="true"{% endif %}>Чернетка</a></div>{% endif %}
+<div class="page-heading row"><div><h1>{% translate "Розклад учителів" %}</h1>{% if source %}<p>{{ school_name }} · {{ source }}</p>{% endif %}</div>
+{% if data.rows %}<div class="buttons no-print"><a class="button" href="?{% if is_draft %}source=draft&amp;{% endif %}format=xlsx">Excel</a><button id="print">{% translate "Друкувати" %}</button></div>{% endif %}</div>
+{% if user.can_schedule and publication %}<div class="view-bar no-print" role="group" aria-label="{% translate "Джерело даних" %}"><a href="?"{% if not is_draft %} aria-current="true"{% endif %}>{% translate "Опублікований розклад" %}</a><a href="?source=draft"{% if is_draft %} aria-current="true"{% endif %}>{% translate "Чернетка" %}</a></div>{% endif %}
 {% if data.rows %}{% if data.alternating %}<p class="muted">{{ note }}</p>{% endif %}
 <div class="card flush table-wrap"><table{% if data.dense %} class="dense"{% endif %}><colgroup><col class="who"></colgroup>{% for day in data.days %}<colgroup span="{{ data.periods }}"></colgroup>{% endfor %}
-<thead><tr><th rowspan="2" scope="col">Учитель</th>{% for day in data.days %}<th colspan="{{ data.periods }}" scope="colgroup" class="day">{{ day }}</th>{% endfor %}</tr>
+<thead><tr><th rowspan="2" scope="col">{% translate "Учитель" %}</th>{% for day in data.days %}<th colspan="{{ data.periods }}" scope="colgroup" class="day">{{ day }}</th>{% endfor %}</tr>
 <tr>{% for day in data.days %}{% for n in numbers %}<th scope="col"{% if forloop.first %} class="day"{% endif %}>{{ n }}</th>{% endfor %}{% endfor %}</tr></thead>
 <tbody>{% for row in data.rows %}<tr><th scope="row" title="{{ row.full }}">{{ row.name }}</th>{% for lines in row.cells %}<td class="{% if forloop.counter0|divisibleby:data.periods %}day {% endif %}{% if lines|length == 2 %}two{% endif %}">{% for line in lines %}<span>{{ line }}</span>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-{% else %}<p class="card">{% if data %}Уроків ще немає.{% else %}Розклад ще не опубліковано.{% endif %}</p>{% endif %}
+{% else %}<p class="card">{% if data %}{% translate "Уроків ще немає." %}{% else %}{% translate "Розклад ще не опубліковано." %}{% endif %}</p>{% endif %}
 </div>{% endblock %}

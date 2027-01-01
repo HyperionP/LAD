@@ -3,6 +3,8 @@
 import logging
 from pathlib import Path
 
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from fpdf import FPDF
 from fpdf.enums import TableBordersLayout
 from fpdf.fonts import FontFace
@@ -21,8 +23,8 @@ class _Document(FPDF):
         self.add_font("DejaVu", "B", FONTS / "DejaVuSans-Bold.ttf")
         self.set_margin(12)
         self.set_auto_page_break(True, 15)
-        self.set_title(f"Статистика розкладу · {school}")
-        self.set_lang("uk")
+        self.set_title(f"{_('Статистика розкладу')} · {school}")
+        self.set_lang(get_language())
 
     def footer(self):
         self.set_y(-11)
@@ -45,7 +47,7 @@ def render(reports, school: str, source: str) -> bytes:
         pdf.add_page(orientation="landscape" if wide else "portrait")
         pdf.set_text_color(23, 33, 58)
         pdf.set_font("DejaVu", "B", 16)
-        pdf.multi_cell(0, 8, report.title, new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 8, str(report.title), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("DejaVu", "", 9)
         if report.facts:
             facts = "  ·  ".join(
@@ -54,7 +56,7 @@ def render(reports, school: str, source: str) -> bytes:
         for table in report.tables:
             _table(pdf, table, alone=len(report.tables) == 1)
         if not report.tables:
-            pdf.multi_cell(0, 8, "Уроків немає.", new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(0, 8, _("Уроків немає."), new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
 
 
@@ -65,11 +67,11 @@ def _table(pdf, table, alone):
     pdf.ln(4)
     if not alone:
         pdf.set_font("DejaVu", "B", 11)
-        pdf.multi_cell(0, 6, table.title, new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 6, str(table.title), new_x="LMARGIN", new_y="NEXT")
     if table.note:
         pdf.set_font("DejaVu", "", 7.5)
         pdf.set_text_color(82, 94, 117)
-        pdf.multi_cell(0, 4, table.note, align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 4, str(table.note), align="L", new_x="LMARGIN", new_y="NEXT")
         pdf.set_text_color(23, 33, 58)
     pdf.ln(1)
     pdf.set_font("DejaVu", "", 8.5)
@@ -81,6 +83,6 @@ def _table(pdf, table, alone):
         borders_layout=TableBordersLayout.HORIZONTAL_LINES,
         headings_style=FontFace(emphasis="BOLD", fill_color=(238, 235, 255)),
     ) as grid:
-        grid.row([c.label for c in table.columns])
+        grid.row([str(c.label) for c in table.columns])
         for row in table.rows:
             grid.row([show(value, c.kind) for c, value in zip(table.columns, row)])

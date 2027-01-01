@@ -1,16 +1,16 @@
-{% extends "timetable/base.html" %}{% block title %}{{ k.title }}{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{{ k.title }}{% endblock %}
 {% block content %}
 {% include "timetable/data_nav.html" %}
-<form method="post" class="card form"><h1>{% if instance %}{{ instance }}{% else %}Додати {{ k.one }}{% endif %}</h1>{% csrf_token %}
+<form method="post" class="card form"><h1>{% if instance %}{{ instance }}{% else %}{% blocktranslate with one=k.one %}Додати {{ one }}{% endblocktranslate %}{% endif %}</h1>{% csrf_token %}
 {% include "timetable/fields.html" %}
 {% if groups %}
-<fieldset class="field"><legend>Підгрупи</legend>
-  <small>Підгрупи з однаковою назвою поділу завжди навчаються одночасно, зокрема з різних предметів. Різні поділи можуть мати спільних учнів, тому одночасно не навчаються. Кількість уроків у підгруп одного поділу має бути однаковою.</small>
+<fieldset class="field"><legend>{% translate "Підгрупи" %}</legend>
+  <small>{% translate "Підгрупи з однаковою назвою поділу завжди навчаються одночасно, зокрема з різних предметів. Різні поділи можуть мати спільних учнів, тому одночасно не навчаються. Кількість уроків у підгруп одного поділу має бути однаковою." %}</small>
   {{ groups.management_form }}{{ groups.non_form_errors }}
-  <div class="table-wrap"><table class="list"><thead><tr><th>Поділ</th><th>Підгрупа</th><th>Учнів</th><th>Вилучити</th></tr></thead>
+  <div class="table-wrap"><table class="list"><thead><tr><th>{% translate "Поділ" %}</th><th>{% translate "Підгрупа" %}</th><th>{% translate "Учнів" %}</th><th>{% translate "Вилучити" %}</th></tr></thead>
   <tbody>{% for f in groups %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.split }}{{ f.split.errors }}</td><td>{{ f.name }}{{ f.name.errors }}{{ f.non_field_errors }}</td><td>{{ f.size }}{{ f.size.errors }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}</tbody></table></div>
 </fieldset>
 {% endif %}
-<div class="buttons"><button class="primary">Зберегти</button>{% if not instance %}<button name="another">Зберегти й додати ще</button>{% endif %}<a class="button" href="{% url 'data_list' kind %}">Скасувати</a></div>
+<div class="buttons"><button class="primary">{% translate "Зберегти" %}</button>{% if not instance %}<button name="another">{% translate "Зберегти й додати ще" %}</button>{% endif %}<a class="button" href="{% url 'data_list' kind %}">{% translate "Скасувати" %}</a></div>
 </form>
 {% endblock %}

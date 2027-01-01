@@ -8,14 +8,17 @@ import hashlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext_lazy as _
+
 from . import draft
+from .languages import english, local, number
 from .models import Publication, Room, SchoolClass, Subject, Teacher, natural
 
-HOUR_NOTE = "Один урок — одна академічна година. Урок через тиждень рахується як 0,5."
-PLAN_NOTE = "«За планом» — скільки має бути за навантаженням."
+HOUR_NOTE = _("Один урок — одна академічна година. Урок через тиждень рахується як 0,5.")
+PLAN_NOTE = _("«За планом» — скільки має бути за навантаженням.")
 CLASS_NOTE = (
-    "«Уроків для учнів» — скільки уроків на тиждень має учень. «Годин учителів» більше, коли підгрупи вчаться одночасно.")
-ROOM_NOTE = "Завантаження — частка зайнятих уроків серед доступних для кабінету. Недоступні години взято з поточних довідників."
+    _("«Уроків для учнів» — скільки уроків на тиждень має учень. «Годин учителів» більше, коли підгрупи вчаться одночасно."))
+ROOM_NOTE = _("Завантаження — частка зайнятих уроків серед доступних для кабінету. Недоступні години взято з поточних довідників.")
 
 
 class Name(str):
@@ -63,17 +66,17 @@ class Section:
 
 
 SECTIONS = {
-    "teachers": Section("Учителі", "Учитель", "teacher", Teacher, (
-        ("Класи", ("class",)), ("Предмети за класами", ("subject", "class", "group")), ("Кабінети", ("room",)))),
-    "classes": Section("Класи", "Клас", "class", SchoolClass, (
-        ("Предмети й учителі", ("subject", "group", "teacher")), ("Кабінети", ("room",)))),
-    "rooms": Section("Кабінети", "Кабінет", "room", Room, (
-        ("Учителі", ("teacher",)), ("Класи", ("class",)), ("Предмети", ("subject",)))),
-    "subjects": Section("Предмети", "Предмет", "subject", Subject, (
-        ("Учителі", ("teacher",)), ("Класи", ("class",)), ("Кабінети", ("room",)))),
+    "teachers": Section(_("Учителі"), _("Учитель"), "teacher", Teacher, (
+        (_("Класи"), ("class",)), (_("Предмети за класами"), ("subject", "class", "group")), (_("Кабінети"), ("room",)))),
+    "classes": Section(_("Класи"), _("Клас"), "class", SchoolClass, (
+        (_("Предмети й учителі"), ("subject", "group", "teacher")), (_("Кабінети"), ("room",)))),
+    "rooms": Section(_("Кабінети"), _("Кабінет"), "room", Room, (
+        (_("Учителі"), ("teacher",)), (_("Класи"), ("class",)), (_("Предмети"), ("subject",)))),
+    "subjects": Section(_("Предмети"), _("Предмет"), "subject", Subject, (
+        (_("Учителі"), ("teacher",)), (_("Класи"), ("class",)), (_("Кабінети"), ("room",)))),
 }
 _SECTION_OF = {s.of: key for key, s in SECTIONS.items()}
-_LABELS = {s.of: s.singular for s in SECTIONS.values()} | {"group": "Підгрупа"}
+_LABELS = {s.of: s.singular for s in SECTIONS.values()} | {"group": _("Підгрупа")}
 
 
 def key(name: str) -> str:
@@ -120,7 +123,7 @@ def _longest_day(lessons) -> int:
 
 class Statistics:
     def __init__(self, data: dict, plan=None, everyone=True):
-        self.lessons, self.days, self.bells, self.plan = data["lessons"], data["days"], data["bells"], plan
+        self.lessons, self.days, self.bells, self.plan = data["lessons"], [local(day) for day in data["days"]], data["bells"], plan
         self.by = {}
         for section, spec in SECTIONS.items():
             found = defaultdict(list)
@@ -168,17 +171,17 @@ class Statistics:
             (d, p) in used or (d, p) not in closed for d in range(len(self.days)) for p in range(len(self.bells)))
 
     def _columns(self, section):
-        plan = [Column("За планом")] if self.plan is not None else []
-        number = {s.of: Column(label) for s, label in zip(SECTIONS.values(), ("Учителів", "Класів", "Кабінетів", "Предметів"))}
+        plan = [Column(_("За планом"))] if self.plan is not None else []
+        number = {s.of: Column(label) for s, label in zip(SECTIONS.values(), (_("Учителів"), _("Класів"), _("Кабінетів"), _("Предметів")))}
         first = Column(SECTIONS[section].singular, "text")
         return [first, *{
-            "teachers": [Column("Уроків на тиждень", bar=True), *plan, number["class"], number["subject"], number["room"],
-                         Column("Робочих днів"), Column("Найбільше за день"), Column("Вікон на тиждень")],
-            "classes": [Column("Уроків для учнів", bar=True), Column("Годин учителів"), *plan, number["teacher"],
-                        number["subject"], number["room"], Column("Найбільше за день")],
-            "rooms": [Column("Тип", "text"), Column("Уроків на тиждень"), Column("Завантаження", "percent", bar=True),
-                      Column("Вільних уроків"), number["teacher"], number["class"], number["subject"]],
-            "subjects": [Column("Уроків на тиждень", bar=True), *plan, number["teacher"], number["class"], number["room"]],
+            "teachers": [Column(_("Уроків на тиждень"), bar=True), *plan, number["class"], number["subject"], number["room"],
+                         Column(_("Робочих днів")), Column(_("Найбільше за день")), Column(_("Вікон на тиждень"))],
+            "classes": [Column(_("Уроків для учнів"), bar=True), Column(_("Годин учителів")), *plan, number["teacher"],
+                        number["subject"], number["room"], Column(_("Найбільше за день"))],
+            "rooms": [Column(_("Тип"), "text"), Column(_("Уроків на тиждень")), Column(_("Завантаження"), "percent", bar=True),
+                      Column(_("Вільних уроків")), number["teacher"], number["class"], number["subject"]],
+            "subjects": [Column(_("Уроків на тиждень"), bar=True), *plan, number["teacher"], number["class"], number["room"]],
         }[section]]
 
     def _row(self, section, name):
@@ -213,7 +216,7 @@ class Statistics:
         self.sorted_by = sort
         notes = {"classes": f"{HOUR_NOTE} {CLASS_NOTE}", "rooms": f"{HOUR_NOTE} {ROOM_NOTE}"}
         return Table(SECTIONS[section].title, columns, rows, section, " ".join(
-            [notes.get(section, HOUR_NOTE), *([PLAN_NOTE] if self.plan is not None and section != "rooms" else [])]))
+            str(note) for note in [notes.get(section, HOUR_NOTE), *([PLAN_NOTE] if self.plan is not None and section != "rooms" else [])]))
 
     def section(self, section, sort=None) -> Report:
         return Report(SECTIONS[section].title, tables=[self.table(section, sort)])
@@ -222,26 +225,26 @@ class Statistics:
         rooms = self.table("rooms")
         share, used = [row[3] for row in rooms.rows], sum(bool(x) for x in self.by["rooms"].values())
         facts = [
-            (Column("Уроків на тиждень"), _tidy(hours(self.lessons))),
-            (Column("Учителів з уроками"), sum(bool(x) for x in self.by["teachers"].values())),
-            (Column("Класів з уроками"), sum(bool(x) for x in self.by["classes"].values())),
-            (Column("Кабінетів використано", "text"), f"{used} з {len(rooms.rows)}"),
-            (Column("Середнє завантаження кабінетів", "percent"), _tidy(sum(share) / len(share)) if share else 0),
+            (Column(_("Уроків на тиждень")), _tidy(hours(self.lessons))),
+            (Column(_("Учителів з уроками")), sum(bool(x) for x in self.by["teachers"].values())),
+            (Column(_("Класів з уроками")), sum(bool(x) for x in self.by["classes"].values())),
+            (Column(_("Кабінетів використано"), "text"), _("%(used)s з %(all)s") % {"used": used, "all": len(rooms.rows)}),
+            (Column(_("Середнє завантаження кабінетів"), "percent"), _tidy(sum(share) / len(share)) if share else 0),
         ]
         if self.plan is not None:
             planned = sum(amount for (section, _), amount in self.plan.items() if section == "teachers")
-            facts.insert(1, (Column("За планом"), _tidy(planned)))
+            facts.insert(1, (Column(_("За планом")), _tidy(planned)))
 
         def top(title, section, *wanted):
             full = self.table(section)
             at = [0, *(next(i for i, c in enumerate(full.columns) if c.label == label) for label in wanted)]
             return Table(title, [full.columns[i] for i in at], [[row[i] for i in at] for row in full.rows[:5]], section)
 
-        return Report("Огляд", facts, [
-            top("Найбільше годин у вчителів", "teachers", "Уроків на тиждень", "Класів"),
-            top("Найзавантаженіші кабінети", "rooms", "Завантаження", "Уроків на тиждень"),
-            top("Найбільше уроків у класів", "classes", "Уроків для учнів", "Годин учителів"),
-            top("Найбільше годин за предметами", "subjects", "Уроків на тиждень", "Учителів"),
+        return Report(_("Огляд"), facts, [
+            top(_("Найбільше годин у вчителів"), "teachers", _("Уроків на тиждень"), _("Класів")),
+            top(_("Найзавантаженіші кабінети"), "rooms", _("Завантаження"), _("Уроків на тиждень")),
+            top(_("Найбільше уроків у класів"), "classes", _("Уроків для учнів"), _("Годин учителів")),
+            top(_("Найбільше годин за предметами"), "subjects", _("Уроків на тиждень"), _("Учителів")),
             self._busy_hours(),
         ])
 
@@ -250,9 +253,9 @@ class Statistics:
         for x in self.lessons:
             at[x["period"], x["day"]].append(x)
         return Table(
-            "Скільки уроків триває одночасно", [Column("Урок", "text"), *(Column(day) for day in self.days)],
+            _("Скільки уроків триває одночасно"), [Column(_("Урок"), "text"), *(Column(day) for day in self.days)],
             [[f"{p + 1} · {bell}", *(_tidy(hours(at[p, d])) for d in range(len(self.days)))] for p, bell in enumerate(self.bells)],
-            note=f"Підгрупи рахуються окремо. {HOUR_NOTE}", heat=True)
+            note=_("Підгрупи рахуються окремо.") + f" {HOUR_NOTE}", heat=True)
 
     def detail(self, section, name) -> Report:
         own, spec = self.by[section].get(name, []), SECTIONS[section]
@@ -275,7 +278,7 @@ class Statistics:
             rows.append([*cells, _tidy(hours(own)), _tidy(100 * hours(own) / total)])
         rows.sort(key=lambda row: (-row[len(fields)], [natural(x) for x in row[: len(fields)]]))
         return Table(title, [
-            *(Column(_LABELS[f], "text") for f in fields), Column("Уроків на тиждень", bar=True), Column("Частка", "percent")], rows)
+            *(Column(_LABELS[f], "text") for f in fields), Column(_("Уроків на тиждень"), bar=True), Column(_("Частка"), "percent")], rows)
 
     def _by_day(self, lessons) -> Table:
         rows = []
@@ -284,8 +287,8 @@ class Statistics:
             periods = [x["period"] for x in own]
             rows.append([
                 day_name, str(min(periods) + 1) if own else "—", str(max(periods) + 1) if own else "—", _tidy(_slots(own))])
-        return Table("За днями", [
-            Column("День", "text"), Column("Перший урок", "text"), Column("Останній урок", "text"), Column("Уроків", bar=True)], rows)
+        return Table(_("За днями"), [
+            Column(_("День"), "text"), Column(_("Перший урок"), "text"), Column(_("Останній урок"), "text"), Column(_("Уроків"), bar=True)], rows)
 
     def everything(self) -> list[Report]:
         return [self.overview(), *(self.section(name) for name in SECTIONS)]
@@ -294,4 +297,4 @@ class Statistics:
 def show(value, kind="number") -> str:
     if kind == "text":
         return str(value)
-    return str(value).replace(".", ",") + (" %" if kind == "percent" else "")
+    return number(value) + ("" if kind != "percent" else "%" if english() else " %")

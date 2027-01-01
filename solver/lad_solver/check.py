@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from itertools import combinations
 from math import ceil
 
-from .model import Lesson, Problem, Requirement, School
+from .model import Lesson, Problem, Requirement, School, Text
 
 
 def meet(a: Lesson, b: Lesson) -> bool:
@@ -27,15 +27,17 @@ def check_lesson(school: School, lesson: Lesson) -> list[Problem]:
     r = school.requirement[lesson.requirement_id]
     when = school.slot_name(lesson.slot, lesson.week)
     if lesson.slot in school.teacher[r.teacher_id].unavailable:
-        add("teacher_unavailable", f"{r.teacher_id} не працює: {when}", r.teacher_id, r.id)
+        add("teacher_unavailable", Text(f"{r.teacher_id} не працює: {when}", f"{r.teacher_id} is not available: {when.en}"), r.teacher_id, r.id)
     if lesson.slot in school.class_[r.class_id].unavailable:
-        add("class_unavailable", f"{r.class_id} не навчається: {when}", r.class_id, r.id)
+        add("class_unavailable", Text(f"{r.class_id} не навчається: {when}", f"{r.class_id} has no school: {when.en}"), r.class_id, r.id)
     if lesson.room_id is not None:
         room = school.room[lesson.room_id]
         if lesson.slot in room.unavailable:
-            add("room_unavailable", f"Кабінет {room.id} недоступний: {when}", room.id, r.id)
+            add("room_unavailable", Text(f"Кабінет {room.id} недоступний: {when}", f"Room {room.id} is not available: {when.en}"), room.id, r.id)
         if not school.suits(r, room):
-            add("room_unsuitable", f"Кабінет {room.id} не підходить: {r.subject}, {school.audience(r)}", room.id, r.id)
+            label = f"{r.subject}, {school.audience(r)}"
+            add("room_unsuitable", Text(
+                f"Кабінет {room.id} не підходить: {label}", f"Room {room.id} is not suitable: {label}"), room.id, r.id)
     return problems
 
 
@@ -52,11 +54,17 @@ def check_pair(school: School, one: Lesson, two: Lesson) -> list[Problem]:
     when = school.slot_name(one.slot, one.week if one.week is not None else two.week)
     pair = f"{a.subject}, {school.audience(a)} / {b.subject}, {school.audience(b)}"
     if a.teacher_id == b.teacher_id:
-        add("teacher_clash", f"{a.teacher_id} має два уроки одночасно: {when} ({pair})", a.teacher_id)
+        add("teacher_clash", Text(
+            f"{a.teacher_id} має два уроки одночасно: {when} ({pair})",
+            f"{a.teacher_id} has two lessons at once: {when.en} ({pair})"), a.teacher_id)
     if one.room_id is not None and one.room_id == two.room_id:
-        add("room_clash", f"Кабінет {one.room_id} зайнятий двічі: {when} ({pair})", one.room_id)
+        add("room_clash", Text(
+            f"Кабінет {one.room_id} зайнятий двічі: {when} ({pair})",
+            f"Room {one.room_id} is used twice: {when.en} ({pair})"), one.room_id)
     if school.share_pupils(a, b):
-        add("class_clash", f"{a.class_id} має два уроки одночасно: {when} ({pair})", a.class_id)
+        add("class_clash", Text(
+            f"{a.class_id} має два уроки одночасно: {when} ({pair})",
+            f"{a.class_id} has two lessons at once: {when.en} ({pair})"), a.class_id)
     return problems
 
 
@@ -73,7 +81,10 @@ def check_days(school: School, lessons, class_ids=None) -> list[Problem]:
     for (class_id, day, _), periods in sorted(busy.items()):
         limit = school.class_[class_id].max_per_day
         if limit is not None and len(periods) > limit:
-            message = f"{class_id}: забагато уроків за день — {len(periods)}, дозволено {limit}: {school.days[day]}"
+            name = school.day_name(day)
+            message = Text(
+                f"{class_id}: забагато уроків за день — {len(periods)}, дозволено {limit}: {name}",
+                f"{class_id}: too many lessons in a day — {len(periods)}, allowed {limit}: {name.en}")
             problems[class_id, day] = Problem("day_too_long", message, (class_id,))
     return list(problems.values())
 
@@ -113,7 +124,8 @@ def check(school: School, lessons, complete: bool = True) -> list[Problem]:
         if complete and lesson.room_id is None:
             r = school.requirement[lesson.requirement_id]
             when = school.slot_name(lesson.slot, lesson.week)
-            add("no_room", f"Не призначено кабінет: {r.subject}, {school.audience(r)}, {when}", r.id)
+            label = f"{r.subject}, {school.audience(r)}"
+            add("no_room", Text(f"Не призначено кабінет: {label}, {when}", f"No room assigned: {label}, {when.en}"), r.id)
 
     for slot, together in by_slot.items():
         for one, two in combinations(together, 2):
@@ -125,15 +137,19 @@ def check(school: School, lessons, complete: bool = True) -> list[Problem]:
     for r in school.requirements:
         own = by_requirement[r.id]
         label = f"{r.subject}, {school.audience(r)}"
-        for alternate, need, doubles, suffix in (
-            (False, r.per_week, r.doubles, ""), (True, r.alternate, r.alternate_doubles, " через тиждень")
+        for alternate, need, doubles, uk, en in (
+            (False, r.per_week, r.doubles, "", ""),
+            (True, r.alternate, r.alternate_doubles, " через тиждень", " every other week"),
         ):
             placed = [x for x in own if (x.week is not None) == alternate]
             if len(placed) > need or (complete and len(placed) < need):
                 code = "too_many" if len(placed) > need else "missing"
-                add(code, f"{label}: розставлено{suffix} {len(placed)} з {need}", r.id)
+                add(code, Text(
+                    f"{label}: розставлено{uk} {len(placed)} з {need}", f"{label}: placed{en} {len(placed)} of {need}"), r.id)
             elif complete and (found := count_doubles(placed)) < doubles:
-                add("missing_double", f"{label}: здвоєних уроків{suffix} {found} з {doubles}", r.id)
+                add("missing_double", Text(
+                    f"{label}: здвоєних уроків{uk} {found} з {doubles}",
+                    f"{label}: double lessons{en} {found} of {doubles}"), r.id)
     return problems
 
 
@@ -150,7 +166,10 @@ def _idle_groups(school: School, slot, together) -> list[Problem]:
                 idle = [g for g in groups if (class_id, g) not in studying]
                 if 0 < len(idle) < len(groups):
                     names = ", ".join(idle)
-                    message = f"{class_id}: без уроку, поки інша підгрупа навчається, — {names}: {school.slot_name(slot)}"
+                    when = school.slot_name(slot)
+                    message = Text(
+                        f"{class_id}: без уроку, поки інша підгрупа навчається, — {names}: {when}",
+                        f"{class_id}: no lesson while another group is studying — {names}: {when.en}")
                     problems[class_id, names] = Problem("group_idle", message, (class_id,))
     return list(problems.values())
 

@@ -1,31 +1,33 @@
-# LAD · Шкільний розклад
+# LAD · School timetable
 
-**LAD (Lesson Allocation Dashboard)** — українськомовний вебзастосунок для автоматичного складання, ручного редагування та публікації шкільного розкладу. Першу версію проєктуємо для одного закладу з тижневим розкладом.
+**English** · [Українська](README.uk.md)
 
-**Статус проєкту — перша робоча версія, готова до пілоту.** Працюють усі можливості, описані нижче. На даних реальної школи її ще не перевіряли.
+**LAD (Lesson Allocation Dashboard)** is a web application for building a school timetable automatically, editing it by hand and publishing it. The interface is in Ukrainian by default and can be switched to English. The first version is designed for one school with a weekly timetable.
 
-| Папка | Вміст |
+**Status: first working version, ready for a pilot.** Everything described below works. It has not yet been tested on the data of a real school.
+
+| Folder | Contents |
 | --- | --- |
-| [web](web/README.md) | Вебзастосунок. Інструкції із запуску, встановлення на сервер і роботи з розкладом. |
-| [solver](solver/README.md) | Модуль автоматичного складання розкладу. |
-| `index.html` | Початковий прототип на демонстраційних даних. |
+| [web](web/README.md) | The web application: how to run it, install it on a server and work with the timetable. |
+| [solver](solver/README.md) | The module that builds timetables automatically. |
+| `index.html` | The original prototype with demo data, in Ukrainian only. |
 
-## Можливості першої версії
+## Features of the first version
 
-- **Довідники й навантаження.** Класи, підгрупи, учителі, предмети, кабінети, кількість уроків на тиждень і доступність.
-- **Автоматичне складання.** Розподіл уроків за часом і кабінетами з урахуванням зайнятості вчителів, класів і підгруп. Для уроку можна задати конкретний кабінет або дозволити вибір за типом, обладнанням і місткістю.
-- **Редактор тижневого розкладу.** Перегляд за класом, учителем або кабінетом, ручне перенесення уроків із перевіркою накладок і закріплення уроків перед повторним розрахунком.
-- **Чернетки й публікація.** Укладач перевіряє розклад перед публікацією. Опублікований розклад можна переглядати на телефоні та друкувати.
+- **Reference data and workload.** Classes, groups, teachers, subjects, rooms, lessons per week and availability.
+- **Automatic scheduling.** Lessons are assigned to times and rooms with regard to when teachers, classes and groups are busy. A lesson can require a particular room, or allow a choice by type, equipment and capacity.
+- **Weekly timetable editor.** View by class, teacher or room, move lessons by hand with clash checks, and lock lessons before scheduling again.
+- **Drafts and publishing.** The scheduler checks the timetable before publishing it. The published timetable can be viewed on a phone and printed.
 
-## Ролі
+## Roles
 
-| Роль | Доступ |
+| Role | Access |
 | --- | --- |
-| Адміністратор | Користувачі, ролі й налаштування закладу. |
-| Укладач розкладу | Довідники, навантаження, автоскладання, редагування та публікація. |
-| Учитель | Власний опублікований розклад. |
-| Учні й батьки | Опублікований розклад класу, якщо заклад дозволяє такий доступ. |
+| Administrator | Users, roles and school settings. |
+| Scheduler | Reference data, workload, automatic scheduling, editing and publishing. |
+| Teacher | Their own published timetable. |
+| Pupils and parents | The published class timetable, if the school allows it. |
 
-## План розробки
+## Development plan
 
-[PLAN.md](PLAN.md) містить узгоджені правила, аналіз функцій «Ректора», правила автоскладання, задум інтерфейсу, пропонований технічний стек і критерії пілоту. Імпорт і експорт Excel та доступ для агентів (MCP і HTTP API) уже працюють, їх описано у [web/README.md](web/README.md). Заміни на конкретні дати заплановано після пілоту.
+[PLAN.md](PLAN.md) (in Ukrainian) holds the agreed rules, an analysis of the features of the “Rector” program, the scheduling rules, the interface concept, the proposed technical stack and the pilot criteria. Excel import and export and access for agents (MCP and HTTP API) already work and are described in [web/README.md](web/README.md). Substitutions for particular dates are planned for after the pilot.

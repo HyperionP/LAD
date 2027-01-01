@@ -2,6 +2,7 @@
 
 A record is a dict of field names. Only the fields present are changed. Hours are
 written as text: "Пн 1-3, 5; Ср" means Monday lessons 1–3 and 5 and all Wednesday.
+Hours and colours are shown in the current language and read in any.
 """
 
 import re
@@ -9,12 +10,14 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
+from django.utils.translation import gettext_lazy as _
 
+from .languages import versions
 from .models import (
     DAY_NAMES, Bell, Equipment, Group, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, Workload, natural,
 )
 
-SHORT_DAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб")
+SHORT_DAYS = (_("Пн"), _("Вт"), _("Ср"), _("Чт"), _("Пт"), _("Сб"))
 
 
 class RecordError(Exception):
@@ -30,7 +33,7 @@ def format_hours(values) -> str:
     for day in range(days):
         own = [p for p in range(periods) if (day, p) in chosen]
         if len(own) == periods and own:
-            parts.append(SHORT_DAYS[day])
+            parts.append(str(SHORT_DAYS[day]))
         elif own:
             ranges = []
             for p in own:
@@ -45,20 +48,21 @@ def format_hours(values) -> str:
 
 def parse_hours(text: str) -> list[str]:
     days, periods = SchoolSettings.get().days, Bell.objects.count()
-    names = {name.casefold(): i for names in (SHORT_DAYS, DAY_NAMES) for i, name in enumerate(names)}
+    names = {name.casefold(): i for names in (SHORT_DAYS, DAY_NAMES) for i, day in enumerate(names) for name in versions(day)}
     chosen = set()
     for part in filter(None, (x.strip() for x in re.split(r"[;\n]", text.replace("'", "’")))):
         match = re.fullmatch(r"([^\W\d_]+(?:’[^\W\d_]+)?)\.?\s*([\d\s,–-]*)", part)
         day = names.get(match[1].casefold()) if match else None
         if day is None or day >= days:
-            raise RecordError(f"не вдалося прочитати години «{part}». Приклад: Пн 1-3, 5; Ср")
+            raise RecordError(_("не вдалося прочитати години «%(part)s». Приклад: Пн 1-3, 5; Ср") % {"part": part})
         if not match[2].strip():
             chosen |= {(day, p) for p in range(periods)}
         for piece in filter(None, (x.strip() for x in match[2].split(","))):
             limits = re.fullmatch(r"(\d+)(?:\s*[–-]\s*(\d+))?", piece)
             first, last = (int(limits[1]), int(limits[2] or limits[1])) if limits else (0, 0)
             if not 1 <= first <= last <= periods:
-                raise RecordError(f"у годинах «{part}» немає уроку «{piece}», у сітці уроків — {periods}")
+                raise RecordError(_("у годинах «%(part)s» немає уроку «%(piece)s», у сітці уроків — %(periods)s") % {
+                    "part": part, "piece": piece, "periods": periods})
             chosen |= {(day, p - 1) for p in range(first, last + 1)}
     return [f"{d}-{p}" for d, p in sorted(chosen)]
 
@@ -85,42 +89,42 @@ class Kind:
     uses: tuple[str, ...] = field(default=())
 
 
-NAME = Field("name", "Назва", required=True)
+NAME = Field("name", _("Назва"), required=True)
 HOURS = "Hours as text, e.g. 'Пн 1-3, 5; Ср' (Monday lessons 1-3 and 5, all Wednesday). Empty clears them."
-UNAVAILABLE = Field("unavailable", "Недоступні години", "hours", default="", help=HOURS)
+UNAVAILABLE = Field("unavailable", _("Недоступні години"), "hours", default="", help=HOURS)
 
 # In the order in which they may refer to each other.
 KINDS = {
-    "subjects": Kind(Subject, "Предмети", (NAME, Field(
-        "color", "Колір", "color", default="violet", help="violet, blue, teal, amber or rose."))),
-    "rooms": Kind(Room, "Кабінети", (
-        NAME, Field("type", "Тип", required=True, help="Room type name; created if new."),
-        Field("capacity", "Місткість", "integer", default=30),
-        Field("equipment", "Обладнання", "names", default=(), help="Equipment names; created if new."), UNAVAILABLE,
+    "subjects": Kind(Subject, _("Предмети"), (NAME, Field(
+        "color", _("Колір"), "color", default="violet", help="violet, blue, teal, amber or rose."))),
+    "rooms": Kind(Room, _("Кабінети"), (
+        NAME, Field("type", _("Тип"), required=True, help="Room type name; created if new."),
+        Field("capacity", _("Місткість"), "integer", default=30),
+        Field("equipment", _("Обладнання"), "names", default=(), help="Equipment names; created if new."), UNAVAILABLE,
     ), uses=("required_by", "preferred_by")),
-    "teachers": Kind(Teacher, "Учителі", (
-        NAME, UNAVAILABLE, Field("undesired", "Небажані години", "hours", default="", help=HOURS))),
-    "classes": Kind(SchoolClass, "Класи", (
-        NAME, Field("size", "Учнів", "integer", default=28),
-        Field("max_per_day", "Уроків на день, не більше", "integer", help="Null means no limit."), UNAVAILABLE)),
-    "groups": Kind(Group, "Підгрупи", (
-        Field("class", "Клас", required=True), Field("name", "Підгрупа", required=True),
-        Field("split", "Поділ", required=True, help=(
+    "teachers": Kind(Teacher, _("Учителі"), (
+        NAME, UNAVAILABLE, Field("undesired", _("Небажані години"), "hours", default="", help=HOURS))),
+    "classes": Kind(SchoolClass, _("Класи"), (
+        NAME, Field("size", _("Учнів"), "integer", default=28),
+        Field("max_per_day", _("Уроків на день, не більше"), "integer", help="Null means no limit."), UNAVAILABLE)),
+    "groups": Kind(Group, _("Підгрупи"), (
+        Field("class", _("Клас"), required=True), Field("name", _("Підгрупа"), required=True),
+        Field("split", _("Поділ"), required=True, help=(
             "Groups of one split always study at the same time and need equal total lessons. "
             "A split needs at least two groups. Groups of different splits never study at the same time.")),
-        Field("size", "Учнів", "integer", default=14),
+        Field("size", _("Учнів"), "integer", default=14),
     ), key=("class", "name")),
-    "workload": Kind(Workload, "Навантаження", (
-        Field("class", "Клас", required=True), Field("group", "Підгрупа", help="Null for the whole class."),
-        Field("subject", "Предмет", required=True), Field("teacher", "Учитель", required=True),
-        Field("per_week", "Щотижня уроків", "integer", default=0, help="Lessons held every week."),
-        Field("doubles", "З них пар", "integer", default=0, help="Double lessons among per_week."),
-        Field("alternate", "Через тиждень уроків", "integer", default=0, help="Lessons held every other week."),
-        Field("alternate_doubles", "З них пар через тиждень", "integer", default=0, help="Double lessons among alternate."),
-        Field("room_type", "Тип кабінету", help="Room type name; created if new."),
-        Field("equipment", "Потрібне обладнання", "names", default=(), help="Equipment names; created if new."),
-        Field("rooms", "Лише ці кабінети", "names", default=(), help="If set, only these rooms are allowed."),
-        Field("preferred_rooms", "Бажані кабінети", "names", default=()),
+    "workload": Kind(Workload, _("Навантаження"), (
+        Field("class", _("Клас"), required=True), Field("group", _("Підгрупа"), help="Null for the whole class."),
+        Field("subject", _("Предмет"), required=True), Field("teacher", _("Учитель"), required=True),
+        Field("per_week", _("Щотижня уроків"), "integer", default=0, help="Lessons held every week."),
+        Field("doubles", _("З них пар"), "integer", default=0, help="Double lessons among per_week."),
+        Field("alternate", _("Через тиждень уроків"), "integer", default=0, help="Lessons held every other week."),
+        Field("alternate_doubles", _("З них пар через тиждень"), "integer", default=0, help="Double lessons among alternate."),
+        Field("room_type", _("Тип кабінету"), help="Room type name; created if new."),
+        Field("equipment", _("Потрібне обладнання"), "names", default=(), help="Equipment names; created if new."),
+        Field("rooms", _("Лише ці кабінети"), "names", default=(), help="If set, only these rooms are allowed."),
+        Field("preferred_rooms", _("Бажані кабінети"), "names", default=()),
     ), key=("class", "group", "subject", "teacher")),
 }
 _ATTRIBUTES = {"class": "school_class"}
@@ -185,7 +189,7 @@ def _find(kind: str, key: tuple, pk, strict: bool, seen):
     by_id = model.objects.filter(pk=pk).first() if pk else None
     if strict and pk:
         if by_id is None:
-            raise RecordError(f"запису з ID {pk} немає")
+            raise RecordError(_("запису з ID %(pk)s немає") % {"pk": pk})
         return by_id
     if by_id and seen and by_id.pk in seen:
         by_id = None  # Another row of the same file already stands for it.
@@ -206,13 +210,13 @@ def _find(kind: str, key: tuple, pk, strict: bool, seen):
 def _get(model, label: str, name):
     item = model.objects.filter(name=name).first()
     if item is None:
-        raise RecordError(f"{label}: «{name}» немає в довіднику")
+        raise RecordError(_("%(label)s: «%(name)s» немає в довіднику") % {"label": label, "name": name})
     return item
 
 
 def _named(model, f, name):
     if len(name) > 100:
-        raise RecordError(f"{f.label}: назва задовга")
+        raise RecordError(_("%(label)s: назва задовга") % {"label": f.label})
     return model.objects.get_or_create(name=name)[0]
 
 
@@ -223,18 +227,18 @@ def save(kind: str, record: dict, strict: bool = True, seen: set | None = None) 
     for value in record.values():
         for text in value if isinstance(value, (list, tuple)) else [value]:
             if isinstance(text, str) and ("\0" in text or len(text) > 1000):
-                raise RecordError("значення задовге або містить недопустимі символи")
+                raise RecordError(_("значення задовге або містить недопустимі символи"))
     pk = record.pop("id", None)
     known = {f.name: f for f in spec.fields}
     if unknown := record.keys() - known.keys():
-        raise RecordError(f"невідомі поля: {', '.join(sorted(unknown))}")
+        raise RecordError(_("невідомі поля: %(names)s") % {"names": ", ".join(sorted(unknown))})
 
     current = spec.model.objects.filter(pk=pk).first() if strict and pk else None
     base = to_record(kind, current) if current else {}
     item = _find(kind, tuple(record.get(name, base.get(name)) for name in spec.key), pk, strict, seen)
     if seen is not None and item is not None:
         if item.pk in seen:
-            raise RecordError("цей запис повторюється")
+            raise RecordError(_("цей запис повторюється"))
     before = to_record(kind, item) if item else None
     if item is None:
         record = {f.name: f.default for f in spec.fields} | record
@@ -244,13 +248,13 @@ def save(kind: str, record: dict, strict: bool = True, seen: set | None = None) 
     for name, value in record.items():
         f = known[name]
         if value is None and f.required:
-            raise RecordError(f"не заповнено «{f.label}»")
+            raise RecordError(_("не заповнено «%(label)s»") % {"label": f.label})
         if value is None and name != "max_per_day":
             value = f.default
         if f.type == "hours":
             value = parse_hours(value or "")
         elif f.type == "color" and value not in dict(Subject.COLORS):
-            raise RecordError(f"невідомий колір «{value}»")
+            raise RecordError(_("невідомий колір «%(color)s»") % {"color": value})
         elif name in _MANY:
             model = _MANY[name]
             names = list(dict.fromkeys(value or ()))
@@ -266,7 +270,7 @@ def save(kind: str, record: dict, strict: bool = True, seen: set | None = None) 
         group = record.get("group", before and before["group"])
         item.group = Group.objects.filter(school_class=item.school_class, name=group).first() if group else None
         if group and item.group is None:
-            raise RecordError(f"у класі {item.school_class} немає підгрупи «{group}»")
+            raise RecordError(_("у класі %(name)s немає підгрупи «%(group)s»") % {"name": item.school_class, "group": group})
 
     try:
         item.full_clean()
@@ -286,7 +290,7 @@ def save(kind: str, record: dict, strict: bool = True, seen: set | None = None) 
     after = to_record(kind, item)
     if before is None:
         return Change(True, title(kind, after), item=item)
-    changed = tuple((f.label, before[f.name], after[f.name]) for f in spec.fields if before[f.name] != after[f.name])
+    changed = tuple((str(f.label), before[f.name], after[f.name]) for f in spec.fields if before[f.name] != after[f.name])
     return Change(False, title(kind, before), changed, item)
 
 
@@ -296,7 +300,7 @@ def check_splits() -> list[str]:
     for class_name, split in Group.objects.values_list("school_class__name", "split"):
         counts[class_name, split] = counts.get((class_name, split), 0) + 1
     return [
-        f"{class_name}: поділ «{split}» має складатися щонайменше з двох підгруп"
+        _("%(name)s: поділ «%(split)s» має складатися щонайменше з двох підгруп") % {"name": class_name, "split": split}
         for (class_name, split), count in sorted(counts.items()) if count < 2]
 
 
@@ -306,4 +310,5 @@ def delete(item, uses=()) -> None:
             raise ProtectedError("", set())
         item.delete()
     except ProtectedError:
-        raise RecordError(f"«{item}» використовується в інших даних. Спочатку змініть або вилучіть їх.") from None
+        raise RecordError(_("«%(name)s» використовується в інших даних. Спочатку змініть або вилучіть їх.") % {
+            "name": item}) from None

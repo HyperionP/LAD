@@ -6,14 +6,17 @@ from contextlib import contextmanager
 import lad_solver as solver
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from lad_solver.check import Quality, check_days, check_lesson, check_pair, count_doubles
 
+from .languages import local
 from .models import (
     Bell, DraftSnapshot, Generation, Lesson, Publication, Room, SchoolClass, SchoolSettings, Teacher, Workload,
 )
 
 UNDO_LIMIT = 50
-REPAIR = "Оновлення з найменшими змінами"
+REPAIR = gettext_noop("Оновлення з найменшими змінами")
 
 
 class DraftError(Exception):
@@ -122,6 +125,7 @@ def state():
     quality = solver.measure(school, placed)
     return {
         **grid(),
+        "days": [local(day) for day in school.days],
         "classes": [c.id for c in school.classes],
         "teachers": [t.id for t in school.teachers],
         "rooms": [r.id for r in school.rooms],
@@ -136,21 +140,27 @@ def state():
             for w in items for alternate, length, count in _missing(w, by_workload[w.pk])
         ],
         "total": sum(w.per_week + w.alternate for w in items),
-        "problems": [p.message for p in problems if p.code != "missing"],
+        "problems": [local(p.message) for p in problems if p.code != "missing"],
         "publishable": bool(items) and not problems,
         "quality": {name: getattr(quality, name) for name in Quality.WEIGHTS},
-        "undo": undo.label if undo else None,
+        "undo": _undo_label(undo) if undo else None,
         # Only while the draft is exactly what the latest repair left.
         "changes": generation.changes if (
             generation and generation.changes and undo and undo.label == REPAIR and undo.created >= generation.finished) else None,
         "generation": generation and {
             "id": generation.pk, "status": generation.status, "label": generation.get_status_display(),
-            "active": generation.status in Generation.ACTIVE, "messages": generation.messages,
+            "active": generation.status in Generation.ACTIVE, "messages": [local(x) for x in generation.messages],
             "optimal": generation.optimal, "keep": generation.keep, "seconds": generation.seconds,
             "created": generation.created.isoformat(),
             "started": generation.started and generation.started.isoformat(),
         },
     }
+
+
+def _undo_label(step):
+    """Labels are stored in Ukrainian as "action" or "action: what it was about"."""
+    action, colon, subject = step.label.partition(": ")
+    return local(action) + colon + subject
 
 
 # --- Where a lesson may go ------------------------------------------------------
@@ -161,11 +171,11 @@ def _reason(school, new, problem, other=None):
     if other is not None:
         o = school.requirement[other.requirement_id]
         return {
-            "teacher_clash": f"{r.teacher_id} має урок у {school.audience(o)}",
-            "room_clash": f"Кабінет {new.room_id} зайнятий у {school.audience(o)}",
-            "class_clash": f"{school.audience(o)} має інший урок: {o.subject}",
+            "teacher_clash": _("%(teacher)s має урок у %(audience)s") % {"teacher": r.teacher_id, "audience": school.audience(o)},
+            "room_clash": _("Кабінет %(room)s зайнятий у %(audience)s") % {"room": new.room_id, "audience": school.audience(o)},
+            "class_clash": _("%(audience)s має інший урок: %(subject)s") % {"audience": school.audience(o), "subject": o.subject},
         }[problem.code]
-    return problem.message
+    return local(problem.message)
 
 
 def _obstacle(school, by_slot, new):
@@ -192,7 +202,7 @@ def options(school, others, requirement_id, week, length, room=None, current_roo
 
     def at(day, period):
         if period + length > school.periods:
-            return {"reason": "Для пари потрібні два уроки поспіль"}
+            return {"reason": _("Для пари потрібні два уроки поспіль")}
 
         def place(name):
             return [solver.Lesson(r.id, day, p, name, week) for p in range(period, period + length)]
@@ -200,12 +210,12 @@ def options(school, others, requirement_id, week, length, room=None, current_roo
         if reason := _obstacle(school, by_slot, place(None)):
             return {"reason": reason}
         for problem in check_days(school, [x for x in own_class if x.day == day] + place(None)):
-            return {"reason": problem.message}
-        reason = "Немає придатного кабінету"
+            return {"reason": local(problem.message)}
+        reason = _("Немає придатного кабінету")
         for name in rooms:
             if not (reason := _obstacle(school, by_slot, place(name))):
                 return {"room": name}
-        return {"reason": reason if room or len(rooms) < 2 else "Усі придатні кабінети зайняті"}
+        return {"reason": reason if room or len(rooms) < 2 else _("Усі придатні кабінети зайняті")}
 
     return {f"{d}-{p}": at(d, p) for d, p in school.slots}
 
@@ -218,7 +228,7 @@ def change(label=None):
     with transaction.atomic():
         SchoolSettings.objects.select_for_update().get(pk=1)
         if Generation.objects.filter(status__in=Generation.ACTIVE).exists():
-            raise DraftError("Триває складання розкладу. Дочекайтеся завершення або скасуйте його.")
+            raise DraftError(_("Триває складання розкладу. Дочекайтеся завершення або скасуйте його."))
         if label:
             remember(label)
         yield
@@ -254,7 +264,7 @@ def undo():
     with change():
         step = DraftSnapshot.objects.order_by("-pk").first()
         if step is None:
-            raise DraftError("Немає змін, які можна скасувати.")
+            raise DraftError(_("Немає змін, які можна скасувати."))
         load(step.lessons)
         step.delete()
 
@@ -282,7 +292,7 @@ def unit(lesson: Lesson, lessons) -> list[Lesson]:
 def find_lesson(pk) -> Lesson:
     lesson = Lesson.objects.select_related("workload__subject", "workload__school_class", "workload__group", "room").filter(pk=pk).first()
     if lesson is None:
-        raise DraftError("Цього уроку вже немає в чернетці. Розклад оновлено.")
+        raise DraftError(_("Цього уроку вже немає в чернетці. Розклад оновлено."))
     return lesson
 
 
@@ -305,12 +315,12 @@ def new_options(workload: Workload, alternate, length, week=None, room=None):
     placed = [as_solver(x) for x in draft_lessons()]
     own = [x for x in placed if x.requirement_id == str(workload.pk)]
     if not any((a, n) == (alternate, length) for a, n, _ in _missing(workload, own)):
-        raise DraftError("Усі ці уроки вже розставлено.")
+        raise DraftError(_("Усі ці уроки вже розставлено."))
     return week, options(build_school(), placed, str(workload.pk), week, length, room)
 
 
 def _target(found, day, period):
-    target = found.get(f"{day}-{period}") or {"reason": "Такого часу немає в сітці"}
+    target = found.get(f"{day}-{period}") or {"reason": _("Такого часу немає в сітці")}
     if "reason" in target:
         raise DraftError(target["reason"])
     return Room.objects.get(name=target["room"])
@@ -321,9 +331,9 @@ def move(lesson_id, day, period, week=None, room=None):
         lesson = find_lesson(lesson_id)
         moving, week, found = lesson_options(lesson, week, room)
         if any(x.locked for x in moving):
-            raise DraftError("Урок закріплено. Спочатку зніміть закріплення.")
+            raise DraftError(_("Урок закріплено. Спочатку зніміть закріплення."))
         target = _target(found, day, period)
-        remember(f"Перенесення: {lesson.workload}")
+        remember(f"{gettext_noop('Перенесення')}: {lesson.workload}")
         for offset, x in enumerate(moving):
             x.day, x.period, x.week, x.room = day, period + offset, week, target
             x.save()
@@ -333,10 +343,10 @@ def place(workload_id, alternate, length, day, period, week=None, room=None):
     with change():
         workload = workloads().filter(pk=workload_id).first()
         if workload is None:
-            raise DraftError("Цього навантаження вже немає.")
+            raise DraftError(_("Цього навантаження вже немає."))
         week, found = new_options(workload, alternate, length, week, room)
         target = _target(found, day, period)
-        remember(f"Додавання: {workload}")
+        remember(f"{gettext_noop('Додавання')}: {workload}")
         for offset in range(length):
             Lesson.objects.create(workload=workload, day=day, period=period + offset, week=week, room=target)
 
@@ -346,20 +356,20 @@ def remove(lesson_id):
         lesson = find_lesson(lesson_id)
         moving = unit(lesson, draft_lessons())
         if any(x.locked for x in moving):
-            raise DraftError("Урок закріплено. Спочатку зніміть закріплення.")
-        remember(f"Вилучення: {lesson.workload}")
+            raise DraftError(_("Урок закріплено. Спочатку зніміть закріплення."))
+        remember(f"{gettext_noop('Вилучення')}: {lesson.workload}")
         Lesson.objects.filter(pk__in=[x.pk for x in moving]).delete()
 
 
 def set_locked(lesson_id, locked):
     with change():
         lesson = find_lesson(lesson_id)
-        remember(f"{'Закріплення' if locked else 'Зняття закріплення'}: {lesson.workload}")
+        remember(f"{gettext_noop('Закріплення') if locked else gettext_noop('Зняття закріплення')}: {lesson.workload}")
         Lesson.objects.filter(pk__in=[x.pk for x in unit(lesson, draft_lessons())]).update(locked=locked)
 
 
 def clear():
-    with change("Очищення чернетки"):
+    with change(gettext_noop("Очищення чернетки")):
         Lesson.objects.filter(locked=False).delete()
 
 
@@ -377,7 +387,7 @@ def publish(user) -> Publication:
         lessons = draft_lessons()
         problems = solver.check(build_school(items=items), [as_solver(x) for x in lessons])
         if not lessons or problems:
-            raise DraftError(problems[0].message if problems else "Чернетка порожня.")
+            raise DraftError(local(problems[0].message) if problems else _("Чернетка порожня."))
         by_id = {w.pk: w for w in items}
         return Publication.objects.create(created_by=user, data={
             **grid(),
@@ -392,5 +402,5 @@ def publish(user) -> Publication:
 
 
 def restore(publication: Publication):
-    with change(f"Відновлення версії {publication.pk}"):
+    with change(f"{gettext_noop('Відновлення версії')}: {publication.pk}"):
         load(publication.data["draft"])

@@ -1,19 +1,19 @@
-{% extends "timetable/base.html" %}{% load static %}{% block title %}Тижневий розклад{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "Тижневий розклад" %}{% endblock %}
 {% block head %}{% if data %}{{ data|json_script:"timetable-data" }}<script type="module" src="{% static 'timetable/viewer.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
-<div class="page-heading row"><div><h1>Тижневий розклад</h1>
-{% if publication %}<p>Версія {{ publication.pk }} від {{ publication.created|date:"d.m.Y" }}{% if old %} (перегляд з історії){% endif %}{% if alternating and week is not None %} · цей тиждень {{ week|yesno:"парний,непарний" }}{% endif %}</p>{% endif %}</div>
-{% if data %}<div class="buttons no-print">{% if user.can_schedule or user.can_administer %}<a class="button" href="{% url 'summary' %}">Усі вчителі</a>{% endif %}<a class="button" href="?{% if request.GET.version %}version={{ request.GET.version|urlencode }}&amp;{% endif %}{% if request.GET.view %}view={{ request.GET.view|urlencode }}&amp;{% endif %}format=xlsx">Excel</a><button id="print">Друкувати</button><button id="print-all">Друкувати всі</button></div>{% endif %}</div>
-{% if switch %}<nav class="tabs"><a href="{% url 'home' %}"{% if request.GET.view != "classes" %} aria-current="page"{% endif %}>Мій розклад</a><a href="?view=classes"{% if request.GET.view == "classes" %} aria-current="page"{% endif %}>Розклад класів</a></nav>{% endif %}
-{% if no_access %}<p class="card">Ваш обліковий запис ще не має доступу до розкладу. Зверніться до адміністратора закладу.</p>
-{% elif not publication %}<p class="card">Розклад ще не опубліковано.</p>
-{% elif not data.lessons %}<p class="card">У цій версії немає ваших уроків.</p>
+<div class="page-heading row"><div><h1>{% translate "Тижневий розклад" %}</h1>
+{% if publication %}<p>{% blocktranslate with number=publication.pk date=publication.created|date:"d.m.Y" %}Версія {{ number }} від {{ date }}{% endblocktranslate %}{% if old %} {% translate "(перегляд з історії)" %}{% endif %}{% if alternating and week is not None %} · {% translate "цей тиждень" %} {{ week|yesno:_("парний,непарний") }}{% endif %}</p>{% endif %}</div>
+{% if data %}<div class="buttons no-print">{% if user.can_schedule or user.can_administer %}<a class="button" href="{% url 'summary' %}">{% translate "Усі вчителі" %}</a>{% endif %}<a class="button" href="?{% if request.GET.version %}version={{ request.GET.version|urlencode }}&amp;{% endif %}{% if request.GET.view %}view={{ request.GET.view|urlencode }}&amp;{% endif %}format=xlsx">Excel</a><button id="print">{% translate "Друкувати" %}</button><button id="print-all">{% translate "Друкувати всі" %}</button></div>{% endif %}</div>
+{% if switch %}<nav class="tabs"><a href="{% url 'home' %}"{% if request.GET.view != "classes" %} aria-current="page"{% endif %}>{% translate "Мій розклад" %}</a><a href="?view=classes"{% if request.GET.view == "classes" %} aria-current="page"{% endif %}>{% translate "Розклад класів" %}</a></nav>{% endif %}
+{% if no_access %}<p class="card">{% translate "Ваш обліковий запис ще не має доступу до розкладу. Зверніться до адміністратора закладу." %}</p>
+{% elif not publication %}<p class="card">{% translate "Розклад ще не опубліковано." %}</p>
+{% elif not data.lessons %}<p class="card">{% translate "У цій версії немає ваших уроків." %}</p>
 {% else %}
-<div class="view-bar no-print" id="views" role="group" aria-label="Перегляд розкладу"></div>
+<div class="view-bar no-print" id="views" role="group" aria-label="{% translate "Перегляд розкладу" %}"></div>
 <div class="layout viewer">
-  <aside class="directory no-print" aria-labelledby="directory-title"><h2 id="directory-title"></h2><label class="search-label" for="entity-search">Пошук</label><input id="entity-search" type="search" autocomplete="off"><ul id="entity-list"></ul></aside>
+  <aside class="directory no-print" aria-labelledby="directory-title"><h2 id="directory-title"></h2><label class="search-label" for="entity-search">{% translate "Пошук" %}</label><input id="entity-search" type="search" autocomplete="off"><ul id="entity-list"></ul></aside>
   <section class="schedule" aria-labelledby="schedule-title">
-    <div class="schedule-heading"><h2 id="schedule-title"></h2><div id="mobile-day"><label for="day-select">День</label><select id="day-select"></select></div></div>
+    <div class="schedule-heading"><h2 id="schedule-title"></h2><div id="mobile-day"><label for="day-select">{% translate "День" %}</label><select id="day-select"></select></div></div>
     <div class="table-wrap" id="grid"></div><div id="day-list"></div>
   </section>
 </div>

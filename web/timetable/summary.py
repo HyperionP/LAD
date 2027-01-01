@@ -2,6 +2,9 @@
 
 from collections import Counter, defaultdict
 
+from django.utils.translation import gettext_lazy as _
+
+from .languages import local
 from .models import natural
 
 # Enough common names to tell "Коваль Олена" from "Олена Коваль".
@@ -67,8 +70,8 @@ def summary(data: dict) -> dict:
                 cells.append(lines)
         rows.append({"name": short[name] if same[short[name]] == 1 else name, "full": name, "cells": cells})
     rows.sort(key=lambda row: natural(row["name"]))
-    return {"days": data["days"], "periods": periods, "rows": rows, "alternating": alternating,
+    return {"days": [local(day) for day in data["days"]], "periods": periods, "rows": rows, "alternating": alternating,
             "dense": len(data["days"]) * periods > 36}
 
 
-WEEKS_NOTE = "Дві позначки в клітинці: угорі — непарний тиждень, унизу — парний."
+WEEKS_NOTE = _("Дві позначки в клітинці: угорі — непарний тиждень, унизу — парний.")

@@ -1,7 +1,7 @@
-<div class="table-wrap"><table class="slots">
-  <thead><tr><th scope="col">Урок</th>{% for day in days %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
+{% load i18n %}<div class="table-wrap"><table class="slots">
+  <thead><tr><th scope="col">{% translate "Урок" %}</th>{% for day in days %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
   <tbody>{% for number, bell, cells in rows %}<tr>
     <th scope="row">{{ number }} <span class="slot-time">{{ bell.start|time:"H:i" }}–{{ bell.end|time:"H:i" }}</span></th>
-    {% for value, day, checked in cells %}<td><label><input type="checkbox" name="{{ widget.name }}" value="{{ value }}"{% if checked %} checked{% endif %} aria-label="{{ day }}, {{ number }} урок"></label></td>{% endfor %}
+    {% for value, day, checked in cells %}<td><label><input type="checkbox" name="{{ widget.name }}" value="{{ value }}"{% if checked %} checked{% endif %} aria-label="{% blocktranslate %}{{ day }}, {{ number }} урок{% endblocktranslate %}"></label></td>{% endfor %}
   </tr>{% endfor %}</tbody>
 </table></div>

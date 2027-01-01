@@ -1,4 +1,4 @@
-{% extends "timetable/base.html" %}{% block title %}Користувач{% endblock %}
-{% block content %}<form method="post" class="card form"><h1>{% if password %}Новий пароль: {{ edited.username }}{% elif edited %}{{ edited.username }}{% else %}Новий користувач{% endif %}</h1>
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Користувач" %}{% endblock %}
+{% block content %}<form method="post" class="card form"><h1>{% if password %}{% translate "Новий пароль:" %} {{ edited.username }}{% elif edited %}{{ edited.username }}{% else %}{% translate "Новий користувач" %}{% endif %}</h1>
 {% csrf_token %}{% include "timetable/fields.html" %}
-<div class="buttons"><button class="primary">Зберегти</button><a class="button" href="{% url 'users' %}">Скасувати</a></div></form>{% endblock %}
+<div class="buttons"><button class="primary">{% translate "Зберегти" %}</button><a class="button" href="{% url 'users' %}">{% translate "Скасувати" %}</a></div></form>{% endblock %}

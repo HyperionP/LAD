@@ -1,14 +1,14 @@
-{% extends "timetable/base.html" %}{% block title %}Агенти{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Агенти" %}{% endblock %}
 {% block content %}
-<div class="page-heading"><h1>Доступ для агентів і програм</h1><p>Ключ діє від вашого імені. Кожному агентові створіть окремий ключ і надайте лише потрібний доступ.</p></div>
-{% if new_key %}<section class="card form"><h2>Новий ключ</h2><p>Скопіюйте його зараз: більше він не з’явиться.</p><pre><code id="new-key">{{ new_key }}</code></pre>
-<p>Підключення до Claude Code:</p><pre><code>claude mcp add --transport http lad {{ mcp_url }} --header "Authorization: Bearer {{ new_key }}"</code></pre></section>{% endif %}
+<div class="page-heading"><h1>{% translate "Доступ для агентів і програм" %}</h1><p>{% translate "Ключ діє від вашого імені. Кожному агентові створіть окремий ключ і надайте лише потрібний доступ." %}</p></div>
+{% if new_key %}<section class="card form"><h2>{% translate "Новий ключ" %}</h2><p>{% translate "Скопіюйте його зараз: більше він не з’явиться." %}</p><pre><code id="new-key">{{ new_key }}</code></pre>
+<p>{% translate "Підключення до Claude Code:" %}</p><pre><code>claude mcp add --transport http lad {{ mcp_url }} --header "Authorization: Bearer {{ new_key }}"</code></pre></section>{% endif %}
 <div class="columns">
-<form method="post" class="card"><h2>Створити ключ</h2>{% csrf_token %}{% include "timetable/fields.html" %}<button class="primary">Створити</button></form>
-<section class="card"><h2>Адреси</h2><p>MCP-сервер:</p><pre><code>{{ mcp_url }}</code></pre><p>Опис HTTP API (OpenAPI):</p><pre><code>{{ api_url }}</code></pre>
-<p class="muted">Ключ передається в заголовку <code>Authorization: Bearer …</code></p></section>
+<form method="post" class="card"><h2>{% translate "Створити ключ" %}</h2>{% csrf_token %}{% include "timetable/fields.html" %}<button class="primary">{% translate "Створити" %}</button></form>
+<section class="card"><h2>{% translate "Адреси" %}</h2><p>{% translate "MCP-сервер:" %}</p><pre><code>{{ mcp_url }}</code></pre><p>{% translate "Опис HTTP API (OpenAPI):" %}</p><pre><code>{{ api_url }}</code></pre>
+<p class="muted">{% translate "Ключ передається в заголовку" %} <code>Authorization: Bearer …</code></p></section>
 </div>
-{% if keys %}<div class="table-wrap card flush keys"><table class="list"><thead><tr><th>Назва</th><th>Дозволено</th><th>Діє до</th><th>Востаннє використано</th><th><span class="sr">Дії</span></th></tr></thead>
-<tbody>{% for k in keys %}<tr><td>{{ k.name }}</td><td>{{ k.get_level_display }}</td><td>{% if k.expires %}{{ k.expires|date:"d.m.Y" }}{% if k.expires <= now %} · термін минув{% endif %}{% else %}безстроково{% endif %}</td><td>{{ k.last_used|date:"d.m.Y H:i"|default:"ще ні" }}</td>
-<td class="actions"><form method="post">{% csrf_token %}<button class="link" name="revoke" value="{{ k.pk }}" aria-label="Відкликати ключ {{ k.name }}">Відкликати</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if keys %}<div class="table-wrap card flush keys"><table class="list"><thead><tr><th>{% translate "Назва" %}</th><th>{% translate "Дозволено" %}</th><th>{% translate "Діє до" %}</th><th>{% translate "Востаннє використано" %}</th><th><span class="sr">{% translate "Дії" %}</span></th></tr></thead>
+<tbody>{% for k in keys %}<tr><td>{{ k.name }}</td><td>{{ k.get_level_display }}</td><td>{% if k.expires %}{{ k.expires|date:"d.m.Y" }}{% if k.expires <= now %} · {% translate "термін минув" %}{% endif %}{% else %}{% translate "безстроково" %}{% endif %}</td><td>{{ k.last_used|date:"d.m.Y H:i"|default:_("ще ні") }}</td>
+<td class="actions"><form method="post">{% csrf_token %}<button class="link" name="revoke" value="{{ k.pk }}" aria-label="{% blocktranslate with name=k.name %}Відкликати ключ {{ name }}{% endblocktranslate %}">{% translate "Відкликати" %}</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
 {% endblock %}

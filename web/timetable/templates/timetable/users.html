@@ -1,8 +1,8 @@
-{% extends "timetable/base.html" %}{% block title %}Користувачі{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Користувачі" %}{% endblock %}
 {% block content %}
-<div class="page-heading row"><h1>Користувачі</h1><a class="button primary" href="{% url 'user_new' %}">Додати користувача</a></div>
-<div class="table-wrap card flush"><table class="list"><thead><tr><th>Логін</th><th>Ім’я</th><th>Ролі</th><th>Стан</th><th></th></tr></thead>
+<div class="page-heading row"><h1>{% translate "Користувачі" %}</h1><a class="button primary" href="{% url 'user_new' %}">{% translate "Додати користувача" %}</a></div>
+<div class="table-wrap card flush"><table class="list"><thead><tr><th>{% translate "Логін" %}</th><th>{% translate "Ім’я" %}</th><th>{% translate "Ролі" %}</th><th>{% translate "Стан" %}</th><th></th></tr></thead>
 <tbody>{% for u in users %}<tr><td><a href="{% url 'user_edit' u.pk %}">{{ u.username }}</a></td><td>{{ u.get_full_name|default:"—" }}</td>
-<td>{% if u.is_superuser %}головний адміністратор {% elif u.is_admin %}адміністратор {% endif %}{% if u.is_scheduler %}укладач {% endif %}{% if u.teacher %}учитель: {{ u.teacher }}{% endif %}</td>
-<td>{% if u.is_active %}активний{% else %}вимкнений{% endif %}</td><td class="actions"><a href="{% url 'user_password' u.pk %}">Змінити пароль</a></td></tr>{% endfor %}</tbody></table></div>
+<td>{% if u.is_superuser %}{% translate "головний адміністратор" %} {% elif u.is_admin %}{% translate "адміністратор" %} {% endif %}{% if u.is_scheduler %}{% translate "укладач" %} {% endif %}{% if u.teacher %}{% translate "учитель:" %} {{ u.teacher }}{% endif %}</td>
+<td>{% if u.is_active %}{% translate "активний" %}{% else %}{% translate "вимкнений" %}{% endif %}</td><td class="actions"><a href="{% url 'user_password' u.pk %}">{% translate "Змінити пароль" %}</a></td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

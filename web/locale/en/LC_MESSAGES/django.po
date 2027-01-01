@@ -1,0 +1,1339 @@
+# English interface. The source language is Ukrainian.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Оновлення з найменшими змінами"
+msgstr "Update with fewest changes"
+
+#, python-format
+msgid "%(teacher)s має урок у %(audience)s"
+msgstr "%(teacher)s teaches %(audience)s"
+
+#, python-format
+msgid "Кабінет %(room)s зайнятий у %(audience)s"
+msgstr "Room %(room)s is taken by %(audience)s"
+
+#, python-format
+msgid "%(audience)s має інший урок: %(subject)s"
+msgstr "%(audience)s has another lesson: %(subject)s"
+
+msgid "Для пари потрібні два уроки поспіль"
+msgstr "A double lesson needs two lessons in a row"
+
+msgid "Немає придатного кабінету"
+msgstr "No suitable room"
+
+msgid "Усі придатні кабінети зайняті"
+msgstr "All suitable rooms are taken"
+
+msgid "Триває складання розкладу. Дочекайтеся завершення або скасуйте його."
+msgstr "Scheduling is in progress. Wait for it to finish or stop it."
+
+msgid "Немає змін, які можна скасувати."
+msgstr "There are no changes to undo."
+
+msgid "Цього уроку вже немає в чернетці. Розклад оновлено."
+msgstr "This lesson is no longer in the draft. The timetable has been refreshed."
+
+msgid "Усі ці уроки вже розставлено."
+msgstr "All these lessons are already placed."
+
+msgid "Такого часу немає в сітці"
+msgstr "There is no such time in the grid"
+
+msgid "Урок закріплено. Спочатку зніміть закріплення."
+msgstr "The lesson is locked. Unlock it first."
+
+msgid "Перенесення"
+msgstr "Moving"
+
+msgid "Цього навантаження вже немає."
+msgstr "This workload no longer exists."
+
+msgid "Додавання"
+msgstr "Placing"
+
+msgid "Вилучення"
+msgstr "Removal"
+
+msgid "Закріплення"
+msgstr "Locking"
+
+msgid "Зняття закріплення"
+msgstr "Unlocking"
+
+msgid "Очищення чернетки"
+msgstr "Clearing the draft"
+
+msgid "Чернетка порожня."
+msgstr "The draft is empty."
+
+msgid "Відновлення версії"
+msgstr "Restoring version"
+
+msgid "Як користуватися цим файлом"
+msgstr "How to use this file"
+
+msgid "Кожен аркуш — окремий довідник. Не змінюйте назв аркушів і заголовків. Зайві аркуші та стовпці можна вилучити: чого немає у файлі, те не зміниться."
+msgstr "Each sheet is a separate list. Do not change the names of sheets and columns. You may delete sheets and columns you do not need: what is not in the file will not change."
+
+msgid "Рядки зіставляються за назвою, а навантаження — за класом, підгрупою, предметом і вчителем. Нові рядки додаються, наявні оновлюються."
+msgstr "Rows are matched by name, and workload by class, group, subject and teacher. New rows are added, existing ones are updated."
+
+msgid "Стовпець ID заповнює LAD. За ним розпізнаються перейменування. У нових рядках лишіть його порожнім."
+msgstr "LAD fills in the ID column and uses it to recognise renamed items. Leave it empty in new rows."
+
+msgid "Порожня комірка очищає значення або повертає типове."
+msgstr "An empty cell clears the value or restores the default."
+
+msgid "Кілька кабінетів чи видів обладнання розділяйте крапкою з комою: 101; 102."
+msgstr "Separate several rooms or kinds of equipment with semicolons: 101; 102."
+
+msgid "Години пишіть так: Пн 1-3, 5; Ср — у понеділок уроки 1–3 і 5 та вся середа."
+msgstr "Write hours like this: Mon 1-3, 5; Wed means lessons 1–3 and 5 on Monday and all Wednesday."
+
+msgid "1,5 уроку на тиждень можна записати як 1,5 у стовпці «Щотижня уроків» або як 1 щотижня та 1 через тиждень."
+msgstr "1.5 lessons a week can be entered as 1.5 in “Lessons every week”, or as 1 every week and 1 every other week."
+
+msgid "Типи кабінетів та обладнання створюються автоматично. Дні й дзвінки задає адміністратор у налаштуваннях."
+msgstr "Room types and equipment are created automatically. An administrator sets the days and bell times in the settings."
+
+msgid "Довідка"
+msgstr "Help"
+
+msgid "Файл завеликий. Найбільший розмір — 5 МБ."
+msgstr "The file is too large. The limit is 5 MB."
+
+msgid "Файл завеликий після розпакування."
+msgstr "The file is too large when unpacked."
+
+msgid "Не вдалося прочитати файл. Збережіть його у форматі .xlsx і спробуйте ще раз."
+msgstr "The file could not be read. Save it as .xlsx and try again."
+
+msgid "Excel перетворив значення на дату або інший тип. Задайте комірці текстовий формат і введіть його ще раз"
+msgstr "Excel turned the value into a date or another type. Set the cell format to text and enter it again"
+
+#, python-format
+msgid "«%(label)s»: очікується число, а не «%(text)s»"
+msgstr "“%(label)s”: expected a number, not “%(text)s”"
+
+#, python-format
+msgid "«%(label)s»: значення «%(text)s» не підходить"
+msgstr "“%(label)s”: the value “%(text)s” is not allowed"
+
+#, python-format
+msgid "невідомі стовпці: %(names)s"
+msgstr "unknown columns: %(names)s"
+
+#, python-format
+msgid "бракує стовпців: %(names)s"
+msgstr "missing columns: %(names)s"
+
+#, python-format
+msgid "забагато рядків, дозволено до %(number)s"
+msgstr "too many rows, at most %(number)s are allowed"
+
+msgid "вкажіть або 1,5 щотижня, або окремо уроки через тиждень"
+msgstr "enter either 1.5 every week, or the lessons every other week separately"
+
+#, python-format
+msgid "У файлі немає жодного потрібного аркуша. Очікуються: %(names)s."
+msgstr "The file has none of the expected sheets: %(names)s."
+
+msgid "Щоб замінити навантаження, у файлі має бути аркуш «Навантаження»."
+msgstr "To replace the workload, the file must have the sheet “Workload”."
+
+#, python-format
+msgid "%(sheet)s, рядок %(number)s: %(error)s"
+msgstr "%(sheet)s, row %(number)s: %(error)s"
+
+msgid "Є й інші помилки. Виправте ці та завантажте файл ще раз."
+msgstr "There are more errors. Fix these and upload the file again."
+
+msgid "Класи"
+msgstr "Classes"
+
+msgid "Учителі"
+msgstr "Teachers"
+
+msgid "Кабінети"
+msgstr "Rooms"
+
+msgid "День"
+msgstr "Day"
+
+msgid "Урок"
+msgstr "Lesson"
+
+msgid "Час"
+msgstr "Time"
+
+msgid "Уроки"
+msgstr "Lessons"
+
+msgid "Тиждень"
+msgstr "Week"
+
+msgid "Клас"
+msgstr "Class"
+
+msgid "Підгрупа"
+msgstr "Group"
+
+msgid "Предмет"
+msgstr "Subject"
+
+msgid "Учитель"
+msgstr "Teacher"
+
+msgid "Кабінет"
+msgstr "Room"
+
+msgid "щотижня"
+msgstr "every week"
+
+msgid "Розклад учителів"
+msgstr "Teachers’ timetable"
+
+msgid "Статистика"
+msgstr "Statistics"
+
+msgid "Забагато невдалих спроб. Спробуйте за 15 хвилин."
+msgstr "Too many failed attempts. Try again in 15 minutes."
+
+msgid "Недоступні години"
+msgstr "Unavailable hours"
+
+msgid "Уроків у цей час не буде."
+msgstr "No lessons will be held at these times."
+
+msgid "Небажані години"
+msgstr "Undesired hours"
+
+msgid "Уроки в цей час ставитимуться лише за потреби."
+msgstr "Lessons will be placed at these times only if necessary."
+
+msgid "Наприклад, Олена Петрівна Коваль. У зведеному розкладі буде «Коваль О.П.»"
+msgstr "For example, Олена Петрівна Коваль. The sheet of all teachers will show “Коваль О.П.”"
+
+#, python-format
+msgid "Поділ «%(split)s» має складатися щонайменше з двох підгруп."
+msgstr "The split “%(split)s” must have at least two groups."
+
+msgid "Клас або підгрупа"
+msgstr "Class or group"
+
+msgid "Файл .xlsx"
+msgstr ".xlsx file"
+
+msgid "Замінити навантаження повністю"
+msgstr "Replace the whole workload"
+
+msgid "Навантаження, якого немає у файлі, буде вилучено разом із його уроками в чернетці."
+msgstr "Workload that is not in the file will be deleted together with its lessons in the draft."
+
+msgid "Діє"
+msgstr "Valid for"
+
+msgid "30 днів"
+msgstr "30 days"
+
+msgid "90 днів"
+msgstr "90 days"
+
+msgid "рік"
+msgstr "a year"
+
+msgid "безстроково"
+msgstr "no expiry"
+
+msgid "Потрібен хоча б один урок."
+msgstr "At least one lesson is needed."
+
+msgid "Урок має закінчуватися пізніше, ніж починається."
+msgstr "A lesson must end later than it starts."
+
+msgid "Уроки не можуть перетинатися в часі."
+msgstr "Lessons must not overlap in time."
+
+msgid "— не вчитель —"
+msgstr "— not a teacher —"
+
+msgid "Користувач бачитиме власний опублікований розклад цього вчителя."
+msgstr "The user will see the published timetable of this teacher."
+
+msgid "Довідники або навантаження змінилися під час розрахунку. Чернетку не змінено, запустіть складання ще раз."
+msgstr "Reference data or workload changed during the calculation. The draft has not changed; start scheduling again."
+
+msgid "Невідомий ліміт часу."
+msgstr "Unknown time limit."
+
+msgid "Спочатку заповніть навантаження."
+msgstr "Fill in the workload first."
+
+msgid "Спочатку задайте розклад дзвінків у налаштуваннях."
+msgstr "Set the bell times in the settings first."
+
+msgid "Чернетка порожня, тож зберігати нічого. Натисніть «Скласти розклад»."
+msgstr "The draft is empty, so there is nothing to keep. Press “Build timetable”."
+
+msgid "Чернетка повна, без порушень і вікон у класів. Змінювати нічого не потрібно."
+msgstr "The draft is complete, without violations or gaps for classes. Nothing needs changing."
+
+msgid "Розрахунок перервано. Запустіть його ще раз."
+msgstr "The calculation was interrupted. Start it again."
+
+msgid "Під час розрахунку сталася помилка. Подробиці — у журналі обробника."
+msgstr "An error occurred during the calculation. See the worker’s log for details."
+
+msgid "Розклад не знайдено, але й несумісність умов не доведено. Збільште час пошуку."
+msgstr "No timetable was found, but the conditions were not proven contradictory either. Increase the search time."
+
+msgid "Автоматичне складання"
+msgstr "Automatic scheduling"
+
+msgid "Понеділок"
+msgstr "Monday"
+
+msgid "Вівторок"
+msgstr "Tuesday"
+
+msgid "Середа"
+msgstr "Wednesday"
+
+msgid "Четвер"
+msgstr "Thursday"
+
+msgid "П’ятниця"
+msgstr "Friday"
+
+msgid "Субота"
+msgstr "Saturday"
+
+msgid "непарний тиждень"
+msgstr "odd week"
+
+msgid "парний тиждень"
+msgstr "even week"
+
+msgid "адміністратор"
+msgstr "administrator"
+
+msgid "Користувачі, ролі й налаштування закладу."
+msgstr "Users, roles and school settings."
+
+msgid "укладач розкладу"
+msgstr "scheduler"
+
+msgid "Довідники, навантаження, чернетка й публікація."
+msgstr "Reference data, workload, draft and publishing."
+
+msgid "назва закладу"
+msgstr "school name"
+
+msgid "навчальних днів"
+msgstr "school days"
+
+msgid "Понеділок – п’ятниця"
+msgstr "Monday – Friday"
+
+msgid "Понеділок – субота"
+msgstr "Monday – Saturday"
+
+msgid "відкритий доступ до розкладу класів"
+msgstr "public access to class timetables"
+
+msgid "Учні й батьки бачать опубліковані розклади класів без входу, разом з іменами вчителів."
+msgstr "Pupils and parents see the published class timetables without signing in, including teachers’ names."
+
+msgid "день непарного тижня"
+msgstr "day of an odd week"
+
+msgid "Будь-яка дата непарного тижня. Потрібна, щоб показувати, який тиждень триває зараз."
+msgstr "Any date in an odd week. It is needed to show which week it is now."
+
+msgid "початок"
+msgstr "start"
+
+msgid "кінець"
+msgstr "end"
+
+msgid "фіолетовий"
+msgstr "violet"
+
+msgid "синій"
+msgstr "blue"
+
+msgid "зелений"
+msgstr "green"
+
+msgid "жовтий"
+msgstr "yellow"
+
+msgid "рожевий"
+msgstr "pink"
+
+msgid "назва"
+msgstr "name"
+
+msgid "колір"
+msgstr "colour"
+
+msgid "назва або номер"
+msgstr "name or number"
+
+msgid "тип"
+msgstr "type"
+
+msgid "місткість"
+msgstr "capacity"
+
+msgid "обладнання"
+msgstr "equipment"
+
+msgid "недоступні години"
+msgstr "unavailable hours"
+
+msgid "ім’я та прізвище"
+msgstr "full name"
+
+msgid "обліковий запис"
+msgstr "account"
+
+msgid "небажані години"
+msgstr "undesired hours"
+
+msgid "кількість учнів"
+msgstr "number of pupils"
+
+msgid "найбільше уроків на день"
+msgstr "most lessons a day"
+
+msgid "Порожнє поле — без обмеження."
+msgstr "Leave empty for no limit."
+
+msgid "поділ"
+msgstr "split"
+
+msgid "підгрупа"
+msgstr "group"
+
+msgid "учнів"
+msgstr "pupils"
+
+msgid "клас"
+msgstr "class"
+
+msgid "предмет"
+msgstr "subject"
+
+msgid "учитель"
+msgstr "teacher"
+
+msgid "щотижня уроків"
+msgstr "lessons every week"
+
+msgid "з них пар"
+msgstr "of these, doubles"
+
+msgid "Пара — два уроки поспіль в одному кабінеті."
+msgstr "A double is two lessons in a row in one room."
+
+msgid "через тиждень уроків"
+msgstr "lessons every other week"
+
+msgid "1,5 уроку на тиждень — це 1 щотижня та 1 через тиждень."
+msgstr "1.5 lessons a week are 1 every week and 1 every other week."
+
+msgid "тип кабінету"
+msgstr "room type"
+
+msgid "потрібне обладнання"
+msgstr "required equipment"
+
+msgid "лише ці кабінети"
+msgstr "only these rooms"
+
+msgid "Обов’язкова умова. Порожньо — будь-який кабінет, що відповідає типу, обладнанню й місткості."
+msgstr "Mandatory. If empty, any room with the right type, equipment and capacity will do."
+
+msgid "бажані кабінети"
+msgstr "preferred rooms"
+
+msgid "Вкажіть хоча б один урок."
+msgstr "Enter at least one lesson."
+
+msgid "Для кожної пари потрібно два щотижневі уроки."
+msgstr "Each double needs two lessons held every week."
+
+msgid "Для кожної пари потрібно два уроки через тиждень."
+msgstr "Each double needs two lessons held every other week."
+
+msgid "у черзі"
+msgstr "queued"
+
+msgid "триває"
+msgstr "running"
+
+msgid "готово"
+msgstr "done"
+
+msgid "умови несумісні"
+msgstr "conditions contradict each other"
+
+msgid "час вичерпано"
+msgstr "out of time"
+
+msgid "помилка"
+msgstr "error"
+
+msgid "скасовано"
+msgstr "cancelled"
+
+msgid "лише перегляд"
+msgstr "view only"
+
+msgid "перегляд і зміна даних та чернетки"
+msgstr "view and change data and the draft"
+
+msgid "перегляд, зміна й публікація"
+msgstr "view, change and publish"
+
+msgid "Де використовується ключ, наприклад «Claude на ноутбуці»."
+msgstr "Where the key is used, for example “Claude on my laptop”."
+
+msgid "дозволено"
+msgstr "allowed"
+
+msgid "Статистика розкладу"
+msgstr "Timetable statistics"
+
+msgid "Уроків немає."
+msgstr "No lessons."
+
+msgid "Пн"
+msgstr "Mon"
+
+msgid "Вт"
+msgstr "Tue"
+
+msgid "Ср"
+msgstr "Wed"
+
+msgid "Чт"
+msgstr "Thu"
+
+msgid "Пт"
+msgstr "Fri"
+
+msgid "Сб"
+msgstr "Sat"
+
+#, python-format
+msgid "не вдалося прочитати години «%(part)s». Приклад: Пн 1-3, 5; Ср"
+msgstr "could not read the hours “%(part)s”. Example: Mon 1-3, 5; Wed"
+
+#, python-format
+msgid "у годинах «%(part)s» немає уроку «%(piece)s», у сітці уроків — %(periods)s"
+msgstr "in the hours “%(part)s” there is no lesson “%(piece)s”; lessons in the grid: %(periods)s"
+
+msgid "Назва"
+msgstr "Name"
+
+msgid "Предмети"
+msgstr "Subjects"
+
+msgid "Колір"
+msgstr "Colour"
+
+msgid "Тип"
+msgstr "Type"
+
+msgid "Місткість"
+msgstr "Capacity"
+
+msgid "Обладнання"
+msgstr "Equipment"
+
+msgid "Учнів"
+msgstr "Pupils"
+
+msgid "Уроків на день, не більше"
+msgstr "Most lessons a day"
+
+msgid "Підгрупи"
+msgstr "Groups"
+
+msgid "Поділ"
+msgstr "Split"
+
+msgid "Навантаження"
+msgstr "Workload"
+
+msgid "Щотижня уроків"
+msgstr "Lessons every week"
+
+msgid "З них пар"
+msgstr "Of these, doubles"
+
+msgid "Через тиждень уроків"
+msgstr "Lessons every other week"
+
+msgid "З них пар через тиждень"
+msgstr "Doubles every other week"
+
+msgid "Тип кабінету"
+msgstr "Room type"
+
+msgid "Потрібне обладнання"
+msgstr "Required equipment"
+
+msgid "Лише ці кабінети"
+msgstr "Only these rooms"
+
+msgid "Бажані кабінети"
+msgstr "Preferred rooms"
+
+#, python-format
+msgid "запису з ID %(pk)s немає"
+msgstr "there is no record with ID %(pk)s"
+
+#, python-format
+msgid "%(label)s: «%(name)s» немає в довіднику"
+msgstr "%(label)s: “%(name)s” is not in the reference data"
+
+#, python-format
+msgid "%(label)s: назва задовга"
+msgstr "%(label)s: the name is too long"
+
+msgid "значення задовге або містить недопустимі символи"
+msgstr "a value is too long or has characters that are not allowed"
+
+#, python-format
+msgid "невідомі поля: %(names)s"
+msgstr "unknown fields: %(names)s"
+
+msgid "цей запис повторюється"
+msgstr "this record is repeated"
+
+#, python-format
+msgid "не заповнено «%(label)s»"
+msgstr "“%(label)s” is empty"
+
+#, python-format
+msgid "невідомий колір «%(color)s»"
+msgstr "unknown colour “%(color)s”"
+
+#, python-format
+msgid "у класі %(name)s немає підгрупи «%(group)s»"
+msgstr "class %(name)s has no group “%(group)s”"
+
+#, python-format
+msgid "%(name)s: поділ «%(split)s» має складатися щонайменше з двох підгруп"
+msgstr "%(name)s: the split “%(split)s” must have at least two groups"
+
+#, python-format
+msgid "«%(name)s» використовується в інших даних. Спочатку змініть або вилучіть їх."
+msgstr "“%(name)s” is used in other data. Change or delete that first."
+
+msgid "Один урок — одна академічна година. Урок через тиждень рахується як 0,5."
+msgstr "One lesson is one academic hour. A lesson every other week counts as 0.5."
+
+msgid "«За планом» — скільки має бути за навантаженням."
+msgstr "“Planned” is the amount required by the workload."
+
+msgid "«Уроків для учнів» — скільки уроків на тиждень має учень. «Годин учителів» більше, коли підгрупи вчаться одночасно."
+msgstr "“Lessons for pupils” is how many lessons a week a pupil has. “Teacher hours” are higher when groups study at the same time."
+
+msgid "Завантаження — частка зайнятих уроків серед доступних для кабінету. Недоступні години взято з поточних довідників."
+msgstr "Occupancy is the share of the room’s available lessons that are in use. Unavailable hours come from the current reference data."
+
+msgid "Предмети за класами"
+msgstr "Subjects by class"
+
+msgid "Предмети й учителі"
+msgstr "Subjects and teachers"
+
+msgid "За планом"
+msgstr "Planned"
+
+msgid "Учителів"
+msgstr "Teachers"
+
+msgid "Класів"
+msgstr "Classes"
+
+msgid "Кабінетів"
+msgstr "Rooms"
+
+msgid "Предметів"
+msgstr "Subjects"
+
+msgid "Уроків на тиждень"
+msgstr "Lessons a week"
+
+msgid "Робочих днів"
+msgstr "Working days"
+
+msgid "Найбільше за день"
+msgstr "Most in a day"
+
+msgid "Вікон на тиждень"
+msgstr "Gaps a week"
+
+msgid "Уроків для учнів"
+msgstr "Lessons for pupils"
+
+msgid "Годин учителів"
+msgstr "Teacher hours"
+
+msgid "Завантаження"
+msgstr "Occupancy"
+
+msgid "Вільних уроків"
+msgstr "Free lessons"
+
+msgid "Учителів з уроками"
+msgstr "Teachers with lessons"
+
+msgid "Класів з уроками"
+msgstr "Classes with lessons"
+
+msgid "Кабінетів використано"
+msgstr "Rooms used"
+
+#, python-format
+msgid "%(used)s з %(all)s"
+msgstr "%(used)s of %(all)s"
+
+msgid "Середнє завантаження кабінетів"
+msgstr "Average room occupancy"
+
+msgid "Огляд"
+msgstr "Overview"
+
+msgid "Найбільше годин у вчителів"
+msgstr "Busiest teachers"
+
+msgid "Найзавантаженіші кабінети"
+msgstr "Busiest rooms"
+
+msgid "Найбільше уроків у класів"
+msgstr "Classes with the most lessons"
+
+msgid "Найбільше годин за предметами"
+msgstr "Subjects with the most hours"
+
+msgid "Скільки уроків триває одночасно"
+msgstr "Lessons held at the same time"
+
+msgid "Підгрупи рахуються окремо."
+msgstr "Groups are counted separately."
+
+msgid "Частка"
+msgstr "Share"
+
+msgid "За днями"
+msgstr "By day"
+
+msgid "Перший урок"
+msgstr "First lesson"
+
+msgid "Останній урок"
+msgstr "Last lesson"
+
+msgid "Уроків"
+msgstr "Lessons"
+
+msgid "Дві позначки в клітинці: угорі — непарний тиждень, унизу — парний."
+msgstr "Two entries in a cell: the odd week above, the even week below."
+
+msgid "Немає доступу"
+msgstr "No access"
+
+msgid "Ця сторінка недоступна для вашої ролі."
+msgstr "This page is not available for your role."
+
+msgid "До розкладу"
+msgstr "To the timetable"
+
+msgid "Сторінку не знайдено"
+msgstr "Page not found"
+
+msgid "Перевірте адресу або поверніться до розкладу."
+msgstr "Check the address or go back to the timetable."
+
+msgid "Помилка"
+msgstr "Error"
+
+msgid "Сталася помилка"
+msgstr "Something went wrong"
+
+msgid "Спробуйте ще раз. Якщо помилка повториться, зверніться до адміністратора."
+msgstr "Try again. If the error repeats, contact the administrator."
+
+msgid "Агенти"
+msgstr "Agents"
+
+msgid "Доступ для агентів і програм"
+msgstr "Access for agents and programs"
+
+msgid "Ключ діє від вашого імені. Кожному агентові створіть окремий ключ і надайте лише потрібний доступ."
+msgstr "A key acts on your behalf. Create a separate key for each agent and allow only what it needs."
+
+msgid "Новий ключ"
+msgstr "New key"
+
+msgid "Скопіюйте його зараз: більше він не з’явиться."
+msgstr "Copy it now: it will not be shown again."
+
+msgid "Підключення до Claude Code:"
+msgstr "Connecting Claude Code:"
+
+msgid "Створити ключ"
+msgstr "Create a key"
+
+msgid "Створити"
+msgstr "Create"
+
+msgid "Адреси"
+msgstr "Addresses"
+
+msgid "MCP-сервер:"
+msgstr "MCP server:"
+
+msgid "Опис HTTP API (OpenAPI):"
+msgstr "HTTP API description (OpenAPI):"
+
+msgid "Ключ передається в заголовку"
+msgstr "Send the key in the header"
+
+msgid "Дозволено"
+msgstr "Allowed"
+
+msgid "Діє до"
+msgstr "Valid until"
+
+msgid "Востаннє використано"
+msgstr "Last used"
+
+msgid "Дії"
+msgstr "Actions"
+
+msgid "термін минув"
+msgstr "expired"
+
+msgid "ще ні"
+msgstr "not yet"
+
+#, python-format
+msgid "Відкликати ключ %(name)s"
+msgstr "Revoke the key %(name)s"
+
+msgid "Відкликати"
+msgstr "Revoke"
+
+msgid "Розклад"
+msgstr "Timetable"
+
+msgid "Головне меню"
+msgstr "Main menu"
+
+msgid "Чернетка"
+msgstr "Draft"
+
+msgid "Дані"
+msgstr "Data"
+
+msgid "Версії"
+msgstr "Versions"
+
+msgid "Користувачі"
+msgstr "Users"
+
+msgid "Налаштування"
+msgstr "Settings"
+
+msgid "Пароль"
+msgstr "Password"
+
+msgid "Вийти"
+msgstr "Sign out"
+
+msgid "Увійти"
+msgstr "Sign in"
+
+#, python-format
+msgid "Вилучити «%(instance)s»?"
+msgstr "Delete “%(instance)s”?"
+
+msgid "Цю дію не можна скасувати."
+msgstr "This cannot be undone."
+
+msgid "Розставлені уроки цього навантаження також зникнуть із чернетки."
+msgstr "The placed lessons of this workload will also disappear from the draft."
+
+msgid "Опубліковані розклади не зміняться."
+msgstr "Published timetables will not change."
+
+msgid "Вилучити"
+msgstr "Delete"
+
+msgid "Скасувати"
+msgstr "Cancel"
+
+#, python-format
+msgid "Додати %(one)s"
+msgstr "Add %(one)s"
+
+msgid "Підгрупи з однаковою назвою поділу завжди навчаються одночасно, зокрема з різних предметів. Різні поділи можуть мати спільних учнів, тому одночасно не навчаються. Кількість уроків у підгруп одного поділу має бути однаковою."
+msgstr "Groups with the same split name always study at the same time, possibly different subjects. Different splits may share pupils, so they never study at the same time. Groups of one split must have the same number of lessons."
+
+msgid "Зберегти"
+msgstr "Save"
+
+msgid "Зберегти й додати ще"
+msgstr "Save and add another"
+
+msgid "усі"
+msgstr "all"
+
+msgid "Показати"
+msgstr "Show"
+
+msgid "Разом уроків на тиждень (кожна підгрупа окремо):"
+msgstr "Total lessons a week (each group separately):"
+
+#, python-format
+msgid "Вилучити %(name)s"
+msgstr "Delete %(name)s"
+
+msgid "Тут ще порожньо."
+msgstr "Nothing here yet."
+
+msgid "Довідники"
+msgstr "Reference data"
+
+msgid "Чернетка розкладу"
+msgstr "Timetable draft"
+
+msgid "Час пошуку"
+msgstr "Search time"
+
+msgid "с"
+msgstr "s"
+
+msgid "хв"
+msgstr "min"
+
+msgid "Скласти розклад"
+msgstr "Build timetable"
+
+msgid "Усунути порушення й розставити решту уроків, переносячи якомога менше"
+msgstr "Fix violations and place the remaining lessons, moving as few as possible"
+
+msgid "Оновити з найменшими змінами"
+msgstr "Update with fewest changes"
+
+msgid "Зупинити"
+msgstr "Stop"
+
+msgid "Скасувати зміну"
+msgstr "Undo"
+
+msgid "Очистити"
+msgstr "Clear"
+
+msgid "Усі вчителі"
+msgstr "All teachers"
+
+msgid "Опублікувати"
+msgstr "Publish"
+
+msgid "Спочатку заповніть довідники й"
+msgstr "First fill in the reference data and the"
+
+msgid "навантаження"
+msgstr "workload"
+
+msgid "Перегляд розкладу"
+msgstr "Timetable view"
+
+msgid "Пошук"
+msgstr "Search"
+
+msgid "Деталі уроку"
+msgstr "Lesson details"
+
+msgid "Що змінилося"
+msgstr "What changed"
+
+msgid "Не розставлено"
+msgstr "Not placed"
+
+msgid "Перевірка"
+msgstr "Checks"
+
+msgid "Файл має помилки"
+msgstr "The file has errors"
+
+msgid "Перевірте зміни"
+msgstr "Review the changes"
+
+msgid "Змін немає"
+msgstr "No changes"
+
+msgid "Нічого не змінено. Виправте файл і завантажте його ще раз."
+msgstr "Nothing has been changed. Fix the file and upload it again."
+
+msgid "Дані в LAD змінилися після перевірки файлу. Нижче — оновлений перелік."
+msgstr "The data in LAD changed after the file was checked. The updated list is below."
+
+#, python-format
+msgid "Ще нічого не збережено. Буде додано: <strong>%(created)s</strong>, змінено: <strong>%(updated)s</strong>, вилучено: <strong>%(deleted)s</strong>, без змін: %(unchanged)s."
+msgstr "Nothing has been saved yet. To be added: <strong>%(created)s</strong>, changed: <strong>%(updated)s</strong>, deleted: <strong>%(deleted)s</strong>, unchanged: %(unchanged)s."
+
+#, python-format
+msgid "Буде вилучено (%(number)s)"
+msgstr "To be deleted (%(number)s)"
+
+#, python-format
+msgid "Разом із ними з чернетки зникне уроків: %(number)s. Скасувати це не можна."
+msgstr "Lessons that will disappear from the draft with them: %(number)s. This cannot be undone."
+
+#, python-format
+msgid "Буде змінено (%(number)s)"
+msgstr "To be changed (%(number)s)"
+
+#, python-format
+msgid "Буде додано (%(number)s)"
+msgstr "To be added (%(number)s)"
+
+msgid "Застосувати"
+msgstr "Apply"
+
+msgid "Дані у файлі збігаються з даними в LAD."
+msgstr "The data in the file matches the data in LAD."
+
+msgid "Завантажити з LAD"
+msgstr "Download from LAD"
+
+msgid "Файл із даними можна змінити в Excel і повернути назад."
+msgstr "You can change the data file in Excel and upload it back."
+
+msgid "Довідники й навантаження"
+msgstr "Reference data and workload"
+
+msgid "Порожній шаблон"
+msgstr "Empty template"
+
+msgid "Розклад із чернетки"
+msgstr "Timetable from the draft"
+
+msgid "Опублікований розклад можна завантажити на сторінці «Розклад»."
+msgstr "The published timetable can be downloaded on the “Timetable” page."
+
+msgid "Завантажити в LAD"
+msgstr "Upload to LAD"
+
+msgid "Спочатку ви побачите перелік змін. Дані зміняться лише після підтвердження."
+msgstr "You will see a list of changes first. The data changes only after you confirm."
+
+msgid "Перевірити файл"
+msgstr "Check the file"
+
+msgid "Тижневий розклад"
+msgstr "Weekly timetable"
+
+#, python-format
+msgid "Версія %(number)s від %(date)s"
+msgstr "Version %(number)s of %(date)s"
+
+msgid "(перегляд з історії)"
+msgstr "(from history)"
+
+msgid "цей тиждень"
+msgstr "this week is"
+
+msgid "парний,непарний"
+msgstr "even,odd"
+
+msgid "Друкувати"
+msgstr "Print"
+
+msgid "Друкувати всі"
+msgstr "Print all"
+
+msgid "Мій розклад"
+msgstr "My timetable"
+
+msgid "Розклад класів"
+msgstr "Class timetables"
+
+msgid "Ваш обліковий запис ще не має доступу до розкладу. Зверніться до адміністратора закладу."
+msgstr "Your account has no access to the timetable yet. Contact the school administrator."
+
+msgid "Розклад ще не опубліковано."
+msgstr "No timetable has been published yet."
+
+msgid "У цій версії немає ваших уроків."
+msgstr "You have no lessons in this version."
+
+msgid "Вхід"
+msgstr "Sign in"
+
+msgid "Зміна пароля"
+msgstr "Change password"
+
+msgid "Змінити пароль"
+msgstr "Change password"
+
+msgid "Налаштування закладу"
+msgstr "School settings"
+
+msgid "Розклад дзвінків"
+msgstr "Bell times"
+
+msgid "Уроки нумеруються за часом початку. Якщо уроків або днів стане менше, зайві уроки зникнуть із чернетки."
+msgstr "Lessons are numbered by start time. If there are fewer lessons or days, the extra lessons disappear from the draft."
+
+msgid "Початок"
+msgstr "Start"
+
+msgid "Кінець"
+msgstr "End"
+
+#, python-format
+msgid "%(day)s, %(number)s урок"
+msgstr "%(day)s, lesson %(number)s"
+
+msgid "Моя статистика"
+msgstr "My statistics"
+
+msgid "Усе в Excel"
+msgstr "All in Excel"
+
+msgid "Усе в PDF"
+msgstr "All in PDF"
+
+msgid "Статистика з’явиться, коли розклад буде опубліковано."
+msgstr "Statistics will appear when a timetable is published."
+
+msgid "Джерело даних"
+msgstr "Data source"
+
+msgid "Опублікований розклад"
+msgstr "Published timetable"
+
+msgid "Розділи статистики"
+msgstr "Statistics sections"
+
+msgid "Перейти до"
+msgstr "Go to"
+
+msgid "Уроків у цьому розкладі немає."
+msgstr "There are no lessons in this timetable."
+
+msgid "Показати всі"
+msgstr "Show all"
+
+msgid "Знайти"
+msgstr "Find"
+
+msgid "Уроків ще немає."
+msgstr "No lessons yet."
+
+msgid "Користувач"
+msgstr "User"
+
+msgid "Новий пароль:"
+msgstr "New password:"
+
+msgid "Новий користувач"
+msgstr "New user"
+
+msgid "Додати користувача"
+msgstr "Add user"
+
+msgid "Логін"
+msgstr "Username"
+
+msgid "Ім’я"
+msgstr "Name"
+
+msgid "Ролі"
+msgstr "Roles"
+
+msgid "Стан"
+msgstr "Status"
+
+msgid "головний адміністратор"
+msgstr "main administrator"
+
+msgid "укладач"
+msgstr "scheduler"
+
+msgid "учитель:"
+msgstr "teacher:"
+
+msgid "активний"
+msgstr "active"
+
+msgid "вимкнений"
+msgstr "disabled"
+
+msgid "Опубліковані версії"
+msgstr "Published versions"
+
+msgid "Усі бачать найновішу версію. Щоб повернути попередню, відновіть її в чернетці й опублікуйте."
+msgstr "Everyone sees the newest version. To go back to an earlier one, restore it to the draft and publish it."
+
+msgid "Версія"
+msgstr "Version"
+
+msgid "Опубліковано"
+msgstr "Published"
+
+msgid "Хто"
+msgstr "By"
+
+msgid "чинна"
+msgstr "current"
+
+msgid "Відновити в чернетці"
+msgstr "Restore to the draft"
+
+msgid "Ще нічого не опубліковано."
+msgstr "Nothing has been published yet."
+
+msgid "rozklad"
+msgstr "timetable"
+
+msgid "Сеанс завершено або бракує прав. Увійдіть ще раз."
+msgstr "Your session has ended or you lack permission. Sign in again."
+
+msgid "Некоректний запит."
+msgstr "Invalid request."
+
+msgid "Такого кабінету вже немає."
+msgstr "This room no longer exists."
+
+#, python-format
+msgid "Версію %(number)s відновлено в чернетці. Перевірте її перед публікацією."
+msgstr "Version %(number)s has been restored to the draft. Check it before publishing."
+
+#, python-format
+msgid " (пар: %(number)s)"
+msgstr " (doubles: %(number)s)"
+
+#, python-format
+msgid "%(number)s щотижня"
+msgstr "%(number)s every week"
+
+#, python-format
+msgid "%(number)s через тиждень"
+msgstr "%(number)s every other week"
+
+msgid "Уроків на день"
+msgstr "Lessons a day"
+
+#, python-format
+msgid "до %(number)s"
+msgstr "up to %(number)s"
+
+msgid "учителя"
+msgstr "teacher"
+
+msgid "Недоступних годин"
+msgstr "Unavailable hours"
+
+msgid "Небажаних годин"
+msgstr "Undesired hours"
+
+msgid "кабінет"
+msgstr "room"
+
+msgid "Типи кабінетів"
+msgstr "Room types"
+
+msgid "Розставлено"
+msgstr "Placed"
+
+msgid "Підгрупу використано в навантаженні, тому її не можна вилучити. Зміни не збережено."
+msgstr "The group is used in the workload, so it cannot be deleted. The changes were not saved."
+
+#, python-format
+msgid "Збережено: %(name)s"
+msgstr "Saved: %(name)s"
+
+#, python-format
+msgid "Вилучено: %(name)s"
+msgstr "Deleted: %(name)s"
+
+msgid "чернетка"
+msgstr "draft"
+
+#, python-format
+msgid "версія %(number)s від %(date)s"
+msgstr "version %(number)s of %(date)s"
+
+msgid "rozklad-uchyteliv"
+msgstr "teachers-timetable"
+
+msgid "statystyka"
+msgstr "statistics"
+
+msgid "usi"
+msgstr "all"
+
+msgid "moya"
+msgstr "my"
+
+msgid "chernetka"
+msgstr "draft"
+
+msgid "shablon"
+msgstr "template"
+
+msgid "dani"
+msgstr "data"
+
+msgid "Цей файл уже опрацьовано або замінено. Завантажте його ще раз."
+msgstr "This file has already been processed or replaced. Upload it again."
+
+#, python-format
+msgid "Імпорт завершено. Додано: %(created)s, змінено: %(updated)s, вилучено: %(deleted)s."
+msgstr "Import finished. Added: %(created)s, changed: %(updated)s, deleted: %(deleted)s."
+
+msgid "Ключ відкликано."
+msgstr "The key has been revoked."
+
+msgid "Зміна сітки уроків"
+msgstr "Changing the lesson grid"
+
+msgid "Налаштування збережено."
+msgstr "The settings have been saved."
+
+#, python-format
+msgid "Уроків поза новою сіткою вилучено з чернетки: %(number)s."
+msgstr "Lessons outside the new grid removed from the draft: %(number)s."
+
+msgid "Головного адміністратора може змінити лише він сам."
+msgstr "Only the main administrator can change their own account."
+
+msgid "Не можна позбавити себе доступу адміністратора."
+msgstr "You cannot take administrator access away from yourself."
+
+msgid "Користувача збережено."
+msgstr "The user has been saved."
+
+msgid "Пароль головного адміністратора може змінити лише він сам."
+msgstr "Only the main administrator can change their own password."
+
+#, python-format
+msgid "Пароль змінено: %(name)s"
+msgstr "Password changed: %(name)s"

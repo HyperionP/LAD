@@ -3,7 +3,9 @@ from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory, modelformset_factory
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
+from .languages import local
 from .models import (
     AccessKey, Bell, Equipment, Group, LoginFailure, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
     natural,
@@ -20,7 +22,7 @@ class LoginForm(AuthenticationForm):
         key = f"{self.request.META.get('REMOTE_ADDR')} {name}"[:300]
         LoginFailure.objects.filter(at__lt=timezone.now() - self.PAUSE).delete()
         if LoginFailure.objects.filter(key=key).count() >= self.ATTEMPTS:
-            raise ValidationError("Забагато невдалих спроб. Спробуйте за 15 хвилин.")
+            raise ValidationError(_("Забагато невдалих спроб. Спробуйте за 15 хвилин."))
         try:
             result = super().clean()
         except ValidationError:
@@ -35,7 +37,7 @@ class SlotsWidget(forms.CheckboxSelectMultiple):
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
-        days, chosen = SchoolSettings.get().day_names, set(value or ())
+        days, chosen = [local(day) for day in SchoolSettings.get().day_names], set(value or ())
         context["days"] = days
         context["rows"] = [
             (number + 1, bell, [(f"{d}-{number}", day, f"{d}-{number}" in chosen) for d, day in enumerate(days)])
@@ -76,7 +78,7 @@ class EquipmentForm(forms.ModelForm):
 
 
 class RoomForm(forms.ModelForm):
-    unavailable = SlotsField(label="Недоступні години")
+    unavailable = SlotsField(label=_("Недоступні години"))
 
     class Meta:
         model = Room
@@ -85,17 +87,17 @@ class RoomForm(forms.ModelForm):
 
 
 class TeacherForm(forms.ModelForm):
-    unavailable = SlotsField(label="Недоступні години", help_text="Уроків у цей час не буде.")
-    undesired = SlotsField(label="Небажані години", help_text="Уроки в цей час ставитимуться лише за потреби.")
+    unavailable = SlotsField(label=_("Недоступні години"), help_text=_("Уроків у цей час не буде."))
+    undesired = SlotsField(label=_("Небажані години"), help_text=_("Уроки в цей час ставитимуться лише за потреби."))
 
     class Meta:
         model = Teacher
         fields = ["name", "unavailable", "undesired"]
-        help_texts = {"name": "Наприклад, Олена Петрівна Коваль. У зведеному розкладі буде «Коваль О.П.»"}
+        help_texts = {"name": _("Наприклад, Олена Петрівна Коваль. У зведеному розкладі буде «Коваль О.П.»")}
 
 
 class ClassForm(forms.ModelForm):
-    unavailable = SlotsField(label="Недоступні години")
+    unavailable = SlotsField(label=_("Недоступні години"))
 
     class Meta:
         model = SchoolClass
@@ -112,7 +114,7 @@ class BaseGroupFormSet(forms.BaseInlineFormSet):
                 splits[data["split"]] = splits.get(data["split"], 0) + 1
         for split, count in splits.items():
             if count < 2:
-                raise ValidationError(f"Поділ «{split}» має складатися щонайменше з двох підгруп.")
+                raise ValidationError(_("Поділ «%(split)s» має складатися щонайменше з двох підгруп.") % {"split": split})
 
 
 GroupFormSet = inlineformset_factory(
@@ -120,7 +122,7 @@ GroupFormSet = inlineformset_factory(
 
 
 class WorkloadForm(forms.ModelForm):
-    audience = forms.ChoiceField(label="Клас або підгрупа")
+    audience = forms.ChoiceField(label=_("Клас або підгрупа"))
 
     class Meta:
         model = Workload
@@ -152,15 +154,15 @@ class WorkloadForm(forms.ModelForm):
 
 
 class ImportForm(forms.Form):
-    file = forms.FileField(label="Файл .xlsx", widget=forms.ClearableFileInput({"accept": ".xlsx"}))
+    file = forms.FileField(label=_("Файл .xlsx"), widget=forms.ClearableFileInput({"accept": ".xlsx"}))
     replace_workload = forms.BooleanField(
-        label="Замінити навантаження повністю", required=False,
-        help_text="Навантаження, якого немає у файлі, буде вилучено разом із його уроками в чернетці.")
+        label=_("Замінити навантаження повністю"), required=False,
+        help_text=_("Навантаження, якого немає у файлі, буде вилучено разом із його уроками в чернетці."))
 
 
 class AccessKeyForm(forms.ModelForm):
     days = forms.TypedChoiceField(
-        label="Діє", coerce=int, initial=90, choices=[(30, "30 днів"), (90, "90 днів"), (365, "рік"), (0, "безстроково")])
+        label=_("Діє"), coerce=int, initial=90, choices=[(30, _("30 днів")), (90, _("90 днів")), (365, _("рік")), (0, _("безстроково"))])
 
     class Meta:
         model = AccessKey
@@ -182,11 +184,11 @@ class BaseBellFormSet(forms.BaseModelFormSet):
             if getattr(form, "cleaned_data", None) and not form.cleaned_data.get("DELETE")
             and form.cleaned_data.get("start") and form.cleaned_data.get("end"))
         if not times:
-            raise ValidationError("Потрібен хоча б один урок.")
+            raise ValidationError(_("Потрібен хоча б один урок."))
         if any(start >= end for start, end in times):
-            raise ValidationError("Урок має закінчуватися пізніше, ніж починається.")
+            raise ValidationError(_("Урок має закінчуватися пізніше, ніж починається."))
         if any(a[1] > b[0] for a, b in zip(times, times[1:])):
-            raise ValidationError("Уроки не можуть перетинатися в часі.")
+            raise ValidationError(_("Уроки не можуть перетинатися в часі."))
 
 
 _time = forms.TimeInput({"type": "time"}, format="%H:%M")
@@ -196,8 +198,8 @@ BellFormSet = modelformset_factory(
 
 class RolesMixin(forms.ModelForm):
     teacher = forms.ModelChoiceField(
-        Teacher.objects.none(), label="Учитель", required=False, empty_label="— не вчитель —",
-        help_text="Користувач бачитиме власний опублікований розклад цього вчителя.")
+        Teacher.objects.none(), label=_("Учитель"), required=False, empty_label=_("— не вчитель —"),
+        help_text=_("Користувач бачитиме власний опублікований розклад цього вчителя."))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

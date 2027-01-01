@@ -11,11 +11,14 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_GET, require_POST
 
 from . import api as programs
 from . import draft, excel, forms, generation, pdf, records, stats, summary
 from .access import admin_only, scheduler_only
+from .languages import local, number
 from .models import (
     AccessKey, Equipment, ImportFile, Publication, Room, RoomType, SchoolClass, SchoolSettings, Subject, Teacher, User, Workload,
     natural,
@@ -35,7 +38,7 @@ def current_week(settings):
 def _payload(data, lessons, views):
     keys = {"class": "class", "teacher": "teacher", "room": "room"}
     return {
-        "days": data["days"], "bells": data["bells"],
+        "days": [local(day) for day in data["days"]], "bells": data["bells"],
         "views": {view: sorted({x[keys[view]] for x in lessons}, key=natural) for view in views},
         "lessons": [{k: v for k, v in x.items() if k not in ("teacher_id", "workload")} for x in lessons],
     }
@@ -78,7 +81,7 @@ def home(request):
             return redirect("home")
         context["alternating"] = any(x["week"] is not None for x in context["data"]["lessons"])
     if request.GET.get("format") == "xlsx" and context.get("data", {}).get("lessons"):
-        return _workbook(excel.timetable_workbook(context["data"], context["data"]["views"]), "rozklad")
+        return _workbook(excel.timetable_workbook(context["data"], context["data"]["views"]), _("rozklad"))
     context["switch"] = teacher is not None and not staff and settings.public_access
     return render(request, "timetable/home.html", context)
 
@@ -97,14 +100,14 @@ def api(view):
     @wraps(view)
     def wrapped(request):
         if not (request.user.is_authenticated and request.user.can_schedule):
-            return JsonResponse({"error": "Сеанс завершено або бракує прав. Увійдіть ще раз."}, status=403)
+            return JsonResponse({"error": _("Сеанс завершено або бракує прав. Увійдіть ще раз.")}, status=403)
         try:
             body = json.loads(request.body) if request.method == "POST" else request.GET
             result = view(request, body)
         except draft.DraftError as error:
             return JsonResponse({"error": str(error)}, status=409)
         except (KeyError, TypeError, ValueError):
-            return JsonResponse({"error": "Некоректний запит."}, status=400)
+            return JsonResponse({"error": _("Некоректний запит.")}, status=400)
         return JsonResponse(draft.state() if result is None else result)
     return wrapped
 
@@ -122,7 +125,7 @@ def _where(body):
         raise ValueError(week)
     room = body.get("room") or None
     if room is not None and not Room.objects.filter(name=room).exists():
-        raise draft.DraftError("Такого кабінету вже немає.")
+        raise draft.DraftError(_("Такого кабінету вже немає."))
     return week, room
 
 
@@ -135,7 +138,7 @@ def editor_options(request, body):
         return {"slots": found, "moving": [x.pk for x in moving], "week": week}
     workload = draft.workloads().filter(pk=int(body["workload"])).first()
     if workload is None:
-        raise draft.DraftError("Цього навантаження вже немає.")
+        raise draft.DraftError(_("Цього навантаження вже немає."))
     week, found = draft.new_options(workload, body["alternate"] == "true", int(body["length"]), week, room)
     return {"slots": found, "moving": [], "week": week}
 
@@ -178,7 +181,7 @@ def versions(request):
         except draft.DraftError as error:
             messages.error(request, str(error))
             return redirect("versions")
-        messages.success(request, f"Версію {publication.pk} відновлено в чернетці. Перевірте її перед публікацією.")
+        messages.success(request, _("Версію %(number)s відновлено в чернетці. Перевірте її перед публікацією.") % {"number": publication.pk})
         return redirect("editor")
     return render(request, "timetable/versions.html", {
         "publications": Publication.objects.select_related("created_by").defer("data")[:100]})
@@ -197,35 +200,40 @@ def _workloads_with_lessons():
     return draft.workloads().annotate(placed=Count("lessons"))
 
 
+def _pairs(count):
+    return _(" (пар: %(number)s)") % {"number": count} if count else ""
+
+
 def _load(w):
     parts = []
     if w.per_week:
-        parts.append(f"{w.per_week} щотижня" + (f" (пар: {w.doubles})" if w.doubles else ""))
+        parts.append(_("%(number)s щотижня") % {"number": w.per_week} + _pairs(w.doubles))
     if w.alternate:
-        parts.append(f"{w.alternate} через тиждень" + (f" (пар: {w.alternate_doubles})" if w.alternate_doubles else ""))
+        parts.append(_("%(number)s через тиждень") % {"number": w.alternate} + _pairs(w.alternate_doubles))
     return " + ".join(parts)
 
 
 # `uses` lists many-to-many relations that deletion would otherwise silently drop from a rule.
 KINDS = {
-    "classes": Kind(SchoolClass, forms.ClassForm, "Класи", "клас", [
-        ("Назва", str), ("Учнів", lambda c: c.size), ("Уроків на день", lambda c: f"до {c.max_per_day}" if c.max_per_day else "—"),
-        ("Підгрупи", lambda c: ", ".join(g.name for g in c.groups.all()) or "—"),
+    "classes": Kind(SchoolClass, forms.ClassForm, _("Класи"), _("клас"), [
+        (_("Назва"), str), (_("Учнів"), lambda c: c.size),
+        (_("Уроків на день"), lambda c: _("до %(number)s") % {"number": c.max_per_day} if c.max_per_day else "—"),
+        (_("Підгрупи"), lambda c: ", ".join(g.name for g in c.groups.all()) or "—"),
     ], queryset=lambda: SchoolClass.objects.prefetch_related("groups")),
-    "teachers": Kind(Teacher, forms.TeacherForm, "Учителі", "учителя", [
-        ("Ім’я", str), ("Недоступних годин", lambda t: len(t.unavailable) or "—"),
-        ("Небажаних годин", lambda t: len(t.undesired) or "—"),
+    "teachers": Kind(Teacher, forms.TeacherForm, _("Учителі"), _("учителя"), [
+        (_("Ім’я"), str), (_("Недоступних годин"), lambda t: len(t.unavailable) or "—"),
+        (_("Небажаних годин"), lambda t: len(t.undesired) or "—"),
     ]),
-    "subjects": Kind(Subject, forms.SubjectForm, "Предмети", "предмет", [("Назва", str), ("Колір", Subject.get_color_display)]),
-    "rooms": Kind(Room, forms.RoomForm, "Кабінети", "кабінет", [
-        ("Назва", str), ("Тип", lambda r: r.type), ("Місткість", lambda r: r.capacity),
-        ("Обладнання", lambda r: ", ".join(e.name for e in r.equipment.all()) or "—"),
+    "subjects": Kind(Subject, forms.SubjectForm, _("Предмети"), _("предмет"), [(_("Назва"), str), (_("Колір"), Subject.get_color_display)]),
+    "rooms": Kind(Room, forms.RoomForm, _("Кабінети"), _("кабінет"), [
+        (_("Назва"), str), (_("Тип"), lambda r: r.type), (_("Місткість"), lambda r: r.capacity),
+        (_("Обладнання"), lambda r: ", ".join(e.name for e in r.equipment.all()) or "—"),
     ], uses=records.KINDS["rooms"].uses, queryset=lambda: Room.objects.select_related("type").prefetch_related("equipment")),
-    "room-types": Kind(RoomType, forms.RoomTypeForm, "Типи кабінетів", "тип кабінету", [("Назва", str)]),
-    "equipment": Kind(Equipment, forms.EquipmentForm, "Обладнання", "обладнання", [("Назва", str)], uses=["workload_set", "room_set"]),
-    "workload": Kind(Workload, forms.WorkloadForm, "Навантаження", "навантаження", [
-        ("Клас", lambda w: w.audience), ("Предмет", lambda w: w.subject), ("Учитель", lambda w: w.teacher),
-        ("Уроків", _load), ("Розставлено", lambda w: f"{w.placed} з {w.per_week + w.alternate}"),
+    "room-types": Kind(RoomType, forms.RoomTypeForm, _("Типи кабінетів"), _("тип кабінету"), [(_("Назва"), str)]),
+    "equipment": Kind(Equipment, forms.EquipmentForm, _("Обладнання"), _("обладнання"), [(_("Назва"), str)], uses=["workload_set", "room_set"]),
+    "workload": Kind(Workload, forms.WorkloadForm, _("Навантаження"), _("навантаження"), [
+        (_("Клас"), lambda w: w.audience), (_("Предмет"), lambda w: w.subject), (_("Учитель"), lambda w: w.teacher),
+        (_("Уроків"), _load), (_("Розставлено"), lambda w: _("%(used)s з %(all)s") % {"used": w.placed, "all": w.per_week + w.alternate}),
     ], queryset=_workloads_with_lessons, order=lambda w: (natural(w.school_class), str(w.subject), str(w.group))),
 }
 
@@ -237,7 +245,7 @@ def _kind(name) -> Kind:
 
 
 def _hours(items):
-    return f"{sum(w.per_week + w.alternate / 2 for w in items):g}".replace(".", ",")
+    return number(f"{sum(w.per_week + w.alternate / 2 for w in items):g}")
 
 
 @scheduler_only
@@ -274,9 +282,9 @@ def data_edit(request, kind, pk=None):
                 if groups is not None:
                     groups.save()
         except ProtectedError:
-            messages.error(request, "Підгрупу використано в навантаженні, тому її не можна вилучити. Зміни не збережено.")
+            messages.error(request, _("Підгрупу використано в навантаженні, тому її не можна вилучити. Зміни не збережено."))
             return redirect(request.path)
-        messages.success(request, f"Збережено: {saved}")
+        messages.success(request, _("Збережено: %(name)s") % {"name": saved})
         if "another" in request.POST:
             query = ""
             if kind == "workload":
@@ -299,7 +307,7 @@ def data_delete(request, kind, pk):
         except records.RecordError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, f"Вилучено: {name}")
+            messages.success(request, _("Вилучено: %(name)s") % {"name": name})
         return redirect("data_list", kind)
     return render(request, "timetable/confirm_delete.html", {"kind": kind, "kinds": KINDS, "k": k, "instance": instance})
 
@@ -312,9 +320,10 @@ def _chosen_source(request):
     publication = Publication.objects.first()
     is_draft = request.user.can_schedule and (request.GET.get("source") == "draft" or publication is None)
     if is_draft:
-        return publication, True, "чернетка"
+        return publication, True, str(_("чернетка"))
     return publication, False, publication and (
-        f"версія {publication.pk} від {timezone.localtime(publication.created):%d.%m.%Y}")
+        _("версія %(number)s від %(date)s") % {
+            "number": publication.pk, "date": f"{timezone.localtime(publication.created):%d.%m.%Y}"})
 
 
 @login_required
@@ -326,7 +335,7 @@ def teachers_summary(request):
     publication, is_draft, source = _chosen_source(request)
     data = summary.summary(draft.state() if is_draft else publication.data) if is_draft or publication else None
     if data and data["rows"] and request.GET.get("format") == "xlsx":
-        return _workbook(excel.summary_workbook(data, SchoolSettings.get().name, source), "rozklad-uchyteliv")
+        return _workbook(excel.summary_workbook(data, SchoolSettings.get().name, source), _("rozklad-uchyteliv"))
     return render(request, "timetable/summary.html", {
         "data": data, "source": source, "is_draft": is_draft, "publication": publication,
         "numbers": range(1, data["periods"] + 1) if data else [], "note": summary.WEEKS_NOTE})
@@ -370,7 +379,7 @@ def statistics(request, section=None, key=None):
     output = request.GET.get("format")
     if output in ("xlsx", "pdf"):
         reports = data.everything() if staff and section is None else [report]
-        school, file = SchoolSettings.get().name, f"statystyka-{section or ('usi' if staff else 'moya')}"
+        school, file = SchoolSettings.get().name, f"{_('statystyka')}-{section or (_('usi') if staff else _('moya'))}"
         if output == "xlsx":
             return _workbook(excel.statistics_workbook(reports, school, source), file)
         response = HttpResponse(pdf.render(reports, school, source), content_type="application/pdf")
@@ -394,15 +403,15 @@ def statistics(request, section=None, key=None):
             100 if c.kind == "percent" else max(numbers if table.heat else [row[i] for row in table.rows], default=0)
             if c.kind != "text" else 0 for i, c in enumerate(table.columns)]
         head = []
-        for number, column in enumerate(table.columns, 1):
+        for position, column in enumerate(table.columns, 1):
             item = {"label": column.label, "number": column.kind != "text"}
             if section and key is None:
                 now = data.sorted_by
-                descending = now > 0 if abs(now) == number else column.kind != "text"
+                descending = now > 0 if abs(now) == position else column.kind != "text"
                 parameters = request.GET.copy()
-                parameters["sort"] = f"{'-' if descending else ''}{number}"
+                parameters["sort"] = f"{'-' if descending else ''}{position}"
                 item |= {"url": "?" + parameters.urlencode(), "order": (
-                    None if abs(now) != number else "descending" if now < 0 else "ascending")}
+                    None if abs(now) != position else "descending" if now < 0 else "ascending")}
             head.append(item)
         tables.append({
             "title": table.title, "note": table.note, "heat": table.heat, "head": head, "wide": table.heat,
@@ -434,8 +443,8 @@ def statistics(request, section=None, key=None):
 @require_GET
 def excel_download(request, what):
     if what == "timetable":
-        return _workbook(excel.timetable_workbook(draft.state(), excel.VIEWS), "chernetka")
-    return _workbook(excel.data_workbook(empty=what == "template"), "shablon" if what == "template" else "dani")
+        return _workbook(excel.timetable_workbook(draft.state(), excel.VIEWS), _("chernetka"))
+    return _workbook(excel.data_workbook(empty=what == "template"), _("shablon") if what == "template" else _("dani"))
 
 
 @scheduler_only
@@ -447,7 +456,7 @@ def excel_import(request):
             if "apply" in request.POST:
                 waiting = ImportFile.objects.filter(user=request.user, pk=request.POST["apply"]).first()
                 if waiting is None:
-                    messages.error(request, "Цей файл уже опрацьовано або замінено. Завантажте його ще раз.")
+                    messages.error(request, _("Цей файл уже опрацьовано або замінено. Завантажте його ще раз."))
                     return redirect("excel")
                 report = excel.import_data(bytes(waiting.content), waiting.replace_workload, confirmed=waiting.preview)
                 if report.stale and not report.errors:
@@ -456,15 +465,15 @@ def excel_import(request):
                 elif not report.errors:
                     waiting.delete()
                     messages.success(
-                        request, f"Імпорт завершено. Додано: {len(report.created)}, змінено: {len(report.updated)}, "
-                                 f"вилучено: {len(report.deleted)}.")
+                        request, _("Імпорт завершено. Додано: %(created)s, змінено: %(updated)s, вилучено: %(deleted)s.") % {
+                            "created": len(report.created), "updated": len(report.updated), "deleted": len(report.deleted)})
                     return redirect("data_list", "workload")
             else:
                 form = forms.ImportForm(request.POST, request.FILES)
                 if form.is_valid():
                     upload, replace = form.cleaned_data["file"], form.cleaned_data["replace_workload"]
                     if upload.size > excel.MAX_BYTES:
-                        raise excel.FileError("Файл завеликий. Найбільший розмір — 5 МБ.")
+                        raise excel.FileError(_("Файл завеликий. Найбільший розмір — 5 МБ."))
                     content = upload.read()
                     report = excel.import_data(content, replace)
                     ImportFile.objects.filter(user=request.user).delete()
@@ -487,7 +496,7 @@ def access_keys(request):
     if request.method == "POST" and "revoke" in request.POST:
         if request.POST["revoke"].isdecimal():
             AccessKey.objects.filter(user=request.user, pk=request.POST["revoke"]).delete()
-            messages.success(request, "Ключ відкликано.")
+            messages.success(request, _("Ключ відкликано."))
         return redirect("access_keys")
     if request.method == "POST" and form.is_valid():
         days = form.cleaned_data["days"]
@@ -512,16 +521,16 @@ def school_settings(request):
     bells = forms.BellFormSet(request.POST or None, queryset=Bell.objects.all(), prefix="bells")
     if request.method == "POST" and form.is_valid() and bells.is_valid():
         try:
-            with draft.change("Зміна сітки уроків"):
+            with draft.change(gettext_noop("Зміна сітки уроків")):
                 form.save()
                 bells.save()
                 dropped = draft.drop_outside_grid()
         except draft.DraftError as error:
             messages.error(request, str(error))
             return redirect("settings")
-        messages.success(request, "Налаштування збережено.")
+        messages.success(request, _("Налаштування збережено."))
         if dropped:
-            messages.warning(request, f"Уроків поза новою сіткою вилучено з чернетки: {dropped}.")
+            messages.warning(request, _("Уроків поза новою сіткою вилучено з чернетки: %(number)s.") % {"number": dropped})
         return redirect("settings")
     return render(request, "timetable/settings.html", {"form": form, "bells": bells})
 
@@ -536,15 +545,15 @@ def users(request):
 def user_edit(request, pk=None):
     user = get_object_or_404(User, pk=pk) if pk else None
     if user and user.is_superuser and not request.user.is_superuser:
-        messages.error(request, "Головного адміністратора може змінити лише він сам.")
+        messages.error(request, _("Головного адміністратора може змінити лише він сам."))
         return redirect("users")
     form = (forms.UserForm if user else forms.NewUserForm)(request.POST or None, instance=user)
     if request.method == "POST" and form.is_valid():
         if user == request.user and not (form.cleaned_data["is_active"] and (form.cleaned_data["is_admin"] or user.is_superuser)):
-            form.add_error(None, "Не можна позбавити себе доступу адміністратора.")
+            form.add_error(None, _("Не можна позбавити себе доступу адміністратора."))
         else:
             form.save()
-            messages.success(request, "Користувача збережено.")
+            messages.success(request, _("Користувача збережено."))
             return redirect("users")
     return render(request, "timetable/user_form.html", {"form": form, "edited": user})
 
@@ -553,12 +562,12 @@ def user_edit(request, pk=None):
 def user_password(request, pk):
     user = get_object_or_404(User, pk=pk)
     if user.is_superuser and not request.user.is_superuser:
-        messages.error(request, "Пароль головного адміністратора може змінити лише він сам.")
+        messages.error(request, _("Пароль головного адміністратора може змінити лише він сам."))
         return redirect("users")
     form = SetPasswordForm(user, request.POST or None)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, f"Пароль змінено: {user.username}")
+        messages.success(request, _("Пароль змінено: %(name)s") % {"name": user.username})
         return redirect("users")
     return render(request, "timetable/user_form.html", {"form": form, "edited": user, "password": True})
 

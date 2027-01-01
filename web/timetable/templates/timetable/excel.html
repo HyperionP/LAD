@@ -1,31 +1,31 @@
-{% extends "timetable/base.html" %}{% block title %}Excel{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}Excel{% endblock %}
 {% block content %}
 {% include "timetable/data_nav.html" %}
 {% if report %}
-<section class="card form report"><h1>{% if report.errors %}Файл має помилки{% elif waiting %}Перевірте зміни{% else %}Змін немає{% endif %}</h1>
+<section class="card form report"><h1>{% if report.errors %}{% translate "Файл має помилки" %}{% elif waiting %}{% translate "Перевірте зміни" %}{% else %}{% translate "Змін немає" %}{% endif %}</h1>
 {% if report.errors %}
-  <p>Нічого не змінено. Виправте файл і завантажте його ще раз.</p>
+  <p>{% translate "Нічого не змінено. Виправте файл і завантажте його ще раз." %}</p>
   <ul class="problems">{% for error in report.errors %}<li>{{ error }}</li>{% endfor %}</ul>
 {% elif waiting %}
-  {% if report.stale %}<p class="warn">Дані в LAD змінилися після перевірки файлу. Нижче — оновлений перелік.</p>{% endif %}
-  <p>Ще нічого не збережено. Буде додано: <strong>{{ report.created|length }}</strong>, змінено: <strong>{{ report.updated|length }}</strong>, вилучено: <strong>{{ report.deleted|length }}</strong>, без змін: {{ report.unchanged }}.</p>
-  {% if report.deleted %}<details open><summary>Буде вилучено ({{ report.deleted|length }})</summary>{% if report.lost_lessons %}<p class="warn">Разом із ними з чернетки зникне уроків: {{ report.lost_lessons }}. Скасувати це не можна.</p>{% endif %}<ul>{% for title in report.deleted %}<li>{{ title }}</li>{% endfor %}</ul></details>{% endif %}
-  {% if report.updated %}<details open><summary>Буде змінено ({{ report.updated|length }})</summary><ul>{% for sheet, title, changes in report.updated %}<li>{{ sheet }}: <strong>{{ title }}</strong>{% for label, before, after in changes %}<br><span class="muted">{{ label }}: {{ before }} → {{ after }}</span>{% endfor %}</li>{% endfor %}</ul></details>{% endif %}
-  {% if report.created %}<details><summary>Буде додано ({{ report.created|length }})</summary><ul>{% for sheet, title in report.created %}<li>{{ sheet }}: {{ title }}</li>{% endfor %}</ul></details>{% endif %}
-  <form method="post" class="buttons">{% csrf_token %}<button class="primary" name="apply" value="{{ waiting.pk }}">Застосувати</button><a class="button" href="{% url 'excel' %}">Скасувати</a></form>
-{% else %}<p>Дані у файлі збігаються з даними в LAD.</p>{% endif %}
+  {% if report.stale %}<p class="warn">{% translate "Дані в LAD змінилися після перевірки файлу. Нижче — оновлений перелік." %}</p>{% endif %}
+  <p>{% blocktranslate with created=report.created|length updated=report.updated|length deleted=report.deleted|length unchanged=report.unchanged %}Ще нічого не збережено. Буде додано: <strong>{{ created }}</strong>, змінено: <strong>{{ updated }}</strong>, вилучено: <strong>{{ deleted }}</strong>, без змін: {{ unchanged }}.{% endblocktranslate %}</p>
+  {% if report.deleted %}<details open><summary>{% blocktranslate with number=report.deleted|length %}Буде вилучено ({{ number }}){% endblocktranslate %}</summary>{% if report.lost_lessons %}<p class="warn">{% blocktranslate with number=report.lost_lessons %}Разом із ними з чернетки зникне уроків: {{ number }}. Скасувати це не можна.{% endblocktranslate %}</p>{% endif %}<ul>{% for title in report.deleted %}<li>{{ title }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if report.updated %}<details open><summary>{% blocktranslate with number=report.updated|length %}Буде змінено ({{ number }}){% endblocktranslate %}</summary><ul>{% for sheet, title, changes in report.updated %}<li>{{ sheet }}: <strong>{{ title }}</strong>{% for label, before, after in changes %}<br><span class="muted">{{ label }}: {{ before }} → {{ after }}</span>{% endfor %}</li>{% endfor %}</ul></details>{% endif %}
+  {% if report.created %}<details><summary>{% blocktranslate with number=report.created|length %}Буде додано ({{ number }}){% endblocktranslate %}</summary><ul>{% for sheet, title in report.created %}<li>{{ sheet }}: {{ title }}</li>{% endfor %}</ul></details>{% endif %}
+  <form method="post" class="buttons">{% csrf_token %}<button class="primary" name="apply" value="{{ waiting.pk }}">{% translate "Застосувати" %}</button><a class="button" href="{% url 'excel' %}">{% translate "Скасувати" %}</a></form>
+{% else %}<p>{% translate "Дані у файлі збігаються з даними в LAD." %}</p>{% endif %}
 </section>
 {% endif %}
 <div class="columns">
-<section class="card"><h2>Завантажити з LAD</h2>
-  <p>Файл із даними можна змінити в Excel і повернути назад.</p>
-  <p><a class="button" href="{% url 'excel_data' %}">Довідники й навантаження</a></p>
-  <p><a class="button" href="{% url 'excel_template' %}">Порожній шаблон</a></p>
-  <p><a class="button" href="{% url 'excel_timetable' %}">Розклад із чернетки</a></p>
-  <p class="muted">Опублікований розклад можна завантажити на сторінці «Розклад».</p>
+<section class="card"><h2>{% translate "Завантажити з LAD" %}</h2>
+  <p>{% translate "Файл із даними можна змінити в Excel і повернути назад." %}</p>
+  <p><a class="button" href="{% url 'excel_data' %}">{% translate "Довідники й навантаження" %}</a></p>
+  <p><a class="button" href="{% url 'excel_template' %}">{% translate "Порожній шаблон" %}</a></p>
+  <p><a class="button" href="{% url 'excel_timetable' %}">{% translate "Розклад із чернетки" %}</a></p>
+  <p class="muted">{% translate "Опублікований розклад можна завантажити на сторінці «Розклад»." %}</p>
 </section>
-<form method="post" enctype="multipart/form-data" class="card"><h2>Завантажити в LAD</h2>{% csrf_token %}
-  <p>Спочатку ви побачите перелік змін. Дані зміняться лише після підтвердження.</p>
-  {% include "timetable/fields.html" %}<button class="primary">Перевірити файл</button></form>
+<form method="post" enctype="multipart/form-data" class="card"><h2>{% translate "Завантажити в LAD" %}</h2>{% csrf_token %}
+  <p>{% translate "Спочатку ви побачите перелік змін. Дані зміняться лише після підтвердження." %}</p>
+  {% include "timetable/fields.html" %}<button class="primary">{% translate "Перевірити файл" %}</button></form>
 </div>
 {% endblock %}

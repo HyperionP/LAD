@@ -1,10 +1,10 @@
-{% load static %}<!doctype html>
-<html lang="uk">
+{% load i18n %}{% load static %}<!doctype html>
+{% get_current_language as language %}<html lang="{{ language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f8fc">
-  <title>{% block title %}Розклад{% endblock %} · LAD</title>
+  <title>{% block title %}{% translate "Розклад" %}{% endblock %} · LAD</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'timetable/app.css' %}">
   {% block head %}{% endblock %}
@@ -16,25 +16,26 @@
       <strong>LAD</strong>
       <span class="brand-caption">{{ school_name }}</span>
     </a>
-    <nav aria-label="Головне меню">
+    <nav aria-label="{% translate "Головне меню" %}">
       {% if user.is_authenticated %}
-        <a href="{% url 'home' %}">Розклад</a>
-        {% if user.can_schedule or user.can_administer or user.teacher %}<a href="{% url 'stats' %}">Статистика</a>{% endif %}
+        <a href="{% url 'home' %}">{% translate "Розклад" %}</a>
+        {% if user.can_schedule or user.can_administer or user.teacher %}<a href="{% url 'stats' %}">{% translate "Статистика" %}</a>{% endif %}
         {% if user.can_schedule %}
-          <a href="{% url 'editor' %}">Чернетка</a>
-          <a href="{% url 'data_list' 'workload' %}">Дані</a>
-          <a href="{% url 'versions' %}">Версії</a>
-          <a href="{% url 'access_keys' %}">Агенти</a>
+          <a href="{% url 'editor' %}">{% translate "Чернетка" %}</a>
+          <a href="{% url 'data_list' 'workload' %}">{% translate "Дані" %}</a>
+          <a href="{% url 'versions' %}">{% translate "Версії" %}</a>
+          <a href="{% url 'access_keys' %}">{% translate "Агенти" %}</a>
         {% endif %}
         {% if user.can_administer %}
-          <a href="{% url 'users' %}">Користувачі</a>
-          <a href="{% url 'settings' %}">Налаштування</a>
+          <a href="{% url 'users' %}">{% translate "Користувачі" %}</a>
+          <a href="{% url 'settings' %}">{% translate "Налаштування" %}</a>
         {% endif %}
-        <a href="{% url 'password' %}">Пароль</a>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Вийти</button></form>
+        <a href="{% url 'password' %}">{% translate "Пароль" %}</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">{% translate "Вийти" %}</button></form>
       {% else %}
-        <a href="{% url 'login' %}">Увійти</a>
+        <a href="{% url 'login' %}">{% translate "Увійти" %}</a>
       {% endif %}
+      <form method="post" action="{% url 'set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% if language == "en" %}<button class="link" name="language" value="uk" lang="uk">Українська</button>{% else %}<button class="link" name="language" value="en" lang="en">English</button>{% endif %}</form>
     </nav>
   </header>
   <main class="workspace">

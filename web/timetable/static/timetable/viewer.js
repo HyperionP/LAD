@@ -1,4 +1,4 @@
-import { Directory, byId, displayName, element, fillLesson, lessonsAt, timeLabel, weekTable } from "./common.js";
+import { Directory, byId, displayName, element, fillLesson, lessonsAt, t, timeLabel, weekTable } from "./common.js";
 
 const data = JSON.parse(byId("timetable-data").textContent);
 const daySelect = byId("day-select");
@@ -24,7 +24,7 @@ function renderDay() {
     const here = lessonsAt(lessons, day, period);
     const cell = element("div");
     cell.append(...here.map((lesson) => fillLesson(element("div"), lesson, directory.view)));
-    if (!here.length) cell.append(element("span", "Уроків немає", "free-day-slot"));
+    if (!here.length) cell.append(element("span", t("Уроків немає", "No lessons"), "free-day-slot"));
     item.append(timeLabel(data.bells, period), cell);
     list.append(item);
   });

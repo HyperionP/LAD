@@ -50,7 +50,7 @@ class GenerationTests(SchoolCase):
         Teacher.objects.filter(pk=self.t1.pk).update(unavailable=[f"{d}-{p}" for d in range(5) for p in range(7) if (d, p) > (0, 1)])
         self.start()
         job = self.finish("infeasible")
-        self.assertIn("Олена Коваль: потрібно уроків — 3, доступно годин — 2", job.messages)
+        self.assertIn("Олена Коваль: потрібно уроків — 3, доступно годин — 2", [x["uk"] for x in job.messages])
         self.assertEqual(Lesson.objects.count(), 1)
 
     def test_data_changed_during_the_search_discards_the_result(self):

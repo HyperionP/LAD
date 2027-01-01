@@ -9,6 +9,24 @@ from functools import cached_property
 Slot = tuple[int, int]
 WEEK_NAMES = ("непарний", "парний")
 NO_SLOTS: frozenset[Slot] = frozenset()
+ENGLISH_DAYS = {
+    "Понеділок": "Monday", "Вівторок": "Tuesday", "Середа": "Wednesday", "Четвер": "Thursday", "П’ятниця": "Friday",
+    "Субота": "Saturday",
+}
+
+
+class Text(str):
+    """Ukrainian text that also carries its English version as `en`."""
+
+    en: str
+
+    def __new__(cls, uk: str, en: str):
+        text = super().__new__(cls, uk)
+        text.en = en
+        return text
+
+    def __reduce__(self):  # Results cross a process boundary.
+        return Text, (str(self), self.en)
 
 
 @dataclass(frozen=True)
@@ -99,7 +117,7 @@ class Problem:
     """Something wrong, with a message for the scheduler and the ids involved."""
 
     code: str
-    message: str
+    message: Text
     refs: tuple[str, ...] = ()
 
 
@@ -202,6 +220,10 @@ class School:
         """Weeks that may differ: only one if every lesson is weekly."""
         return (0, 1) if any(r.alternate for r in self.requirements) else (0,)
 
-    def slot_name(self, slot: Slot, week: int | None = None) -> str:
-        suffix = "" if week is None else f" ({WEEK_NAMES[week]} тиждень)"
-        return f"{self.days[slot[0]]}, {slot[1] + 1} урок{suffix}"
+    def day_name(self, day: int) -> Text:
+        return Text(self.days[day], ENGLISH_DAYS.get(self.days[day], self.days[day]))
+
+    def slot_name(self, slot: Slot, week: int | None = None) -> Text:
+        day, number = self.day_name(slot[0]), slot[1] + 1
+        uk, en = ("", "") if week is None else (f" ({WEEK_NAMES[week]} тиждень)", f" ({('odd', 'even')[week]} week)")
+        return Text(f"{day}, {number} урок{uk}", f"{day.en}, lesson {number}{en}")

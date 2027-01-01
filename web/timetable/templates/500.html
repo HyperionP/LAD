@@ -1,1 +1,1 @@
-<!doctype html><html lang="uk"><meta charset="utf-8"><title>Помилка</title><h1>Сталася помилка</h1><p>Спробуйте ще раз. Якщо помилка повториться, зверніться до адміністратора.</p></html>
+{% load i18n %}<!doctype html>{% get_current_language as language %}<html lang="{{ language }}"><meta charset="utf-8"><title>{% translate "Помилка" %}</title><h1>{% translate "Сталася помилка" %}</h1><p>{% translate "Спробуйте ще раз. Якщо помилка повториться, зверніться до адміністратора." %}</p></html>

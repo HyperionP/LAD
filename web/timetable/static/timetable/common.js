@@ -1,11 +1,14 @@
 // Shared by the published timetable and the editor.
 
+/** The text for the page's language; both versions stand side by side so neither is forgotten. */
+export const t = (uk, en) => (document.documentElement.lang === "en" ? en : uk);
+
 export const VIEWS = {
-  class: { title: "Класи", search: "Знайти клас" },
-  teacher: { title: "Учителі", search: "Знайти вчителя" },
-  room: { title: "Кабінети", search: "Знайти кабінет" },
+  class: { title: t("Класи", "Classes"), search: t("Знайти клас", "Find a class") },
+  teacher: { title: t("Учителі", "Teachers"), search: t("Знайти вчителя", "Find a teacher") },
+  room: { title: t("Кабінети", "Rooms"), search: t("Знайти кабінет", "Find a room") },
 };
-export const WEEKS = ["непарний тиждень", "парний тиждень"];
+export const WEEKS = [t("непарний тиждень", "odd week"), t("парний тиждень", "even week")];
 const collator = new Intl.Collator("uk", { numeric: true });
 
 export const byId = (id) => document.getElementById(id);
@@ -21,13 +24,13 @@ export const sorted = (names) => [...names].sort(collator.compare);
 export const audience = (lesson) => lesson.class + (lesson.group ? ` (${lesson.group})` : "");
 
 export function displayName(view, name) {
-  if (view === "class") return name + " клас";
-  if (view === "room" && /^\d/.test(name)) return "Кабінет " + name;
+  if (view === "class") return t(`${name} клас`, `Class ${name}`);
+  if (view === "room" && /^\d/.test(name)) return t(`Кабінет ${name}`, `Room ${name}`);
   return name;
 }
 
 export function describe(lesson, view) {
-  const room = lesson.room ?? "без кабінету";
+  const room = lesson.room ?? t("без кабінету", "no room");
   if (view === "class") return [lesson.group, lesson.teacher, room].filter(Boolean).join(" · ");
   if (view === "teacher") return `${audience(lesson)} · ${room}`;
   return `${audience(lesson)} · ${lesson.teacher}`;
@@ -42,7 +45,8 @@ export function fillLesson(node, lesson, view) {
 
 export function timeLabel(bells, period) {
   const label = element("div");
-  label.append(element("span", `${period + 1} урок`, "slot-title"), element("span", bells[period], "slot-time"));
+  label.append(element("span", t(`${period + 1} урок`,
+    `Lesson ${period + 1}`), "slot-title"), element("span", bells[period], "slot-time"));
   return label;
 }
 
@@ -61,7 +65,7 @@ export function weekTable({ days, bells }, lessons, fill) {
   columns.append(rest);
   table.append(columns);
   const heading = table.createTHead().insertRow();
-  for (const label of ["Урок / час", ...days]) {
+  for (const label of [t("Урок / час", "Lesson / time"), ...days]) {
     const header = element("th", label);
     header.scope = "col";
     heading.append(header);
@@ -144,6 +148,6 @@ export class Directory {
       item.append(button);
       return item;
     }));
-    if (!names.length) byId("entity-list").append(element("li", "Нічого не знайдено.", "empty-search"));
+    if (!names.length) byId("entity-list").append(element("li", t("Нічого не знайдено.", "Nothing found."), "empty-search"));
   }
 }

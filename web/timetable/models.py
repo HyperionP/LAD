@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 
 
 # Code points put І and Ґ outside the alphabet, so letters are compared by their place in it.
@@ -17,16 +19,19 @@ def natural(item):
     return [(0, int(part), "") if part.isdecimal() else (1, 0, part) for part in re.split(r"(\d+)", text) if part]
 
 
-DAY_NAMES = ("Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота")
-WEEKS = ("непарний тиждень", "парний тиждень")
+# Stored with publications in Ukrainian and translated when shown.
+DAY_NAMES = (
+    gettext_noop("Понеділок"), gettext_noop("Вівторок"), gettext_noop("Середа"), gettext_noop("Четвер"),
+    gettext_noop("П’ятниця"), gettext_noop("Субота"))
+WEEKS = (_("непарний тиждень"), _("парний тиждень"))
 
 
 class User(AbstractUser):
     """One person may hold several roles. A teacher is a user linked to a Teacher."""
 
-    is_admin = models.BooleanField("адміністратор", default=False, help_text="Користувачі, ролі й налаштування закладу.")
+    is_admin = models.BooleanField(_("адміністратор"), default=False, help_text=_("Користувачі, ролі й налаштування закладу."))
     is_scheduler = models.BooleanField(
-        "укладач розкладу", default=False, help_text="Довідники, навантаження, чернетка й публікація.")
+        _("укладач розкладу"), default=False, help_text=_("Довідники, навантаження, чернетка й публікація."))
 
     @property
     def can_administer(self):
@@ -45,14 +50,15 @@ class LoginFailure(models.Model):
 class SchoolSettings(models.Model):
     """The only row (pk=1). Locking it serialises changes to the draft."""
 
-    name = models.CharField("назва закладу", max_length=200, default="Моя школа")
-    days = models.PositiveSmallIntegerField("навчальних днів", choices=[(5, "Понеділок – п’ятниця"), (6, "Понеділок – субота")], default=5)
+    name = models.CharField(_("назва закладу"), max_length=200, default="Моя школа")
+    days = models.PositiveSmallIntegerField(_("навчальних днів"), default=5,
+        choices=[(5, _("Понеділок – п’ятниця")), (6, _("Понеділок – субота"))])
     public_access = models.BooleanField(
-        "відкритий доступ до розкладу класів", default=False,
-        help_text="Учні й батьки бачать опубліковані розклади класів без входу, разом з іменами вчителів.")
+        _("відкритий доступ до розкладу класів"), default=False,
+        help_text=_("Учні й батьки бачать опубліковані розклади класів без входу, разом з іменами вчителів."))
     odd_week_from = models.DateField(
-        "день непарного тижня", null=True, blank=True,
-        help_text="Будь-яка дата непарного тижня. Потрібна, щоб показувати, який тиждень триває зараз.")
+        _("день непарного тижня"), null=True, blank=True,
+        help_text=_("Будь-яка дата непарного тижня. Потрібна, щоб показувати, який тиждень триває зараз."))
 
     @classmethod
     def get(cls):
@@ -64,17 +70,17 @@ class SchoolSettings(models.Model):
 
 
 class Bell(models.Model):
-    start = models.TimeField("початок")
-    end = models.TimeField("кінець")
+    start = models.TimeField(_("початок"))
+    end = models.TimeField(_("кінець"))
 
     class Meta:
         ordering = ["start"]
 
 
 class Subject(models.Model):
-    COLORS = [("violet", "фіолетовий"), ("blue", "синій"), ("teal", "зелений"), ("amber", "жовтий"), ("rose", "рожевий")]
-    name = models.CharField("назва", max_length=100, unique=True)
-    color = models.CharField("колір", max_length=10, choices=COLORS, default="violet")
+    COLORS = [("violet", _("фіолетовий")), ("blue", _("синій")), ("teal", _("зелений")), ("amber", _("жовтий")), ("rose", _("рожевий"))]
+    name = models.CharField(_("назва"), max_length=100, unique=True)
+    color = models.CharField(_("колір"), max_length=10, choices=COLORS, default="violet")
 
     class Meta:
         ordering = ["name"]
@@ -84,7 +90,7 @@ class Subject(models.Model):
 
 
 class RoomType(models.Model):
-    name = models.CharField("назва", max_length=100, unique=True)
+    name = models.CharField(_("назва"), max_length=100, unique=True)
 
     class Meta:
         ordering = ["name"]
@@ -94,7 +100,7 @@ class RoomType(models.Model):
 
 
 class Equipment(models.Model):
-    name = models.CharField("назва", max_length=100, unique=True)
+    name = models.CharField(_("назва"), max_length=100, unique=True)
 
     class Meta:
         ordering = ["name"]
@@ -104,11 +110,11 @@ class Equipment(models.Model):
 
 
 class Room(models.Model):
-    name = models.CharField("назва або номер", max_length=50, unique=True)
-    type = models.ForeignKey(RoomType, models.PROTECT, verbose_name="тип")
-    capacity = models.PositiveSmallIntegerField("місткість", validators=[MinValueValidator(1)], default=30)
-    equipment = models.ManyToManyField(Equipment, blank=True, verbose_name="обладнання")
-    unavailable = models.JSONField("недоступні години", default=list, blank=True)
+    name = models.CharField(_("назва або номер"), max_length=50, unique=True)
+    type = models.ForeignKey(RoomType, models.PROTECT, verbose_name=_("тип"))
+    capacity = models.PositiveSmallIntegerField(_("місткість"), validators=[MinValueValidator(1)], default=30)
+    equipment = models.ManyToManyField(Equipment, blank=True, verbose_name=_("обладнання"))
+    unavailable = models.JSONField(_("недоступні години"), default=list, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -118,10 +124,10 @@ class Room(models.Model):
 
 
 class Teacher(models.Model):
-    name = models.CharField("ім’я та прізвище", max_length=150, unique=True)
-    user = models.OneToOneField(User, models.SET_NULL, null=True, blank=True, verbose_name="обліковий запис")
-    unavailable = models.JSONField("недоступні години", default=list, blank=True)
-    undesired = models.JSONField("небажані години", default=list, blank=True)
+    name = models.CharField(_("ім’я та прізвище"), max_length=150, unique=True)
+    user = models.OneToOneField(User, models.SET_NULL, null=True, blank=True, verbose_name=_("обліковий запис"))
+    unavailable = models.JSONField(_("недоступні години"), default=list, blank=True)
+    undesired = models.JSONField(_("небажані години"), default=list, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -131,12 +137,12 @@ class Teacher(models.Model):
 
 
 class SchoolClass(models.Model):
-    name = models.CharField("назва", max_length=20, unique=True)
-    size = models.PositiveSmallIntegerField("кількість учнів", validators=[MinValueValidator(1)], default=28)
+    name = models.CharField(_("назва"), max_length=20, unique=True)
+    size = models.PositiveSmallIntegerField(_("кількість учнів"), validators=[MinValueValidator(1)], default=28)
     max_per_day = models.PositiveSmallIntegerField(
-        "найбільше уроків на день", null=True, blank=True, validators=[MinValueValidator(1)],
-        help_text="Порожнє поле — без обмеження.")
-    unavailable = models.JSONField("недоступні години", default=list, blank=True)
+        _("найбільше уроків на день"), null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text=_("Порожнє поле — без обмеження."))
+    unavailable = models.JSONField(_("недоступні години"), default=list, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -147,9 +153,9 @@ class SchoolClass(models.Model):
 
 class Group(models.Model):
     school_class = models.ForeignKey(SchoolClass, models.CASCADE, related_name="groups")
-    split = models.CharField("поділ", max_length=30)
-    name = models.CharField("підгрупа", max_length=30)
-    size = models.PositiveSmallIntegerField("учнів", validators=[MinValueValidator(1)], default=14)
+    split = models.CharField(_("поділ"), max_length=30)
+    name = models.CharField(_("підгрупа"), max_length=30)
+    size = models.PositiveSmallIntegerField(_("учнів"), validators=[MinValueValidator(1)], default=14)
 
     class Meta:
         ordering = ["split", "name"]
@@ -160,22 +166,22 @@ class Group(models.Model):
 
 
 class Workload(models.Model):
-    school_class = models.ForeignKey(SchoolClass, models.PROTECT, verbose_name="клас")
-    group = models.ForeignKey(Group, models.PROTECT, null=True, blank=True, verbose_name="підгрупа")
-    subject = models.ForeignKey(Subject, models.PROTECT, verbose_name="предмет")
-    teacher = models.ForeignKey(Teacher, models.PROTECT, verbose_name="учитель")
-    per_week = models.PositiveSmallIntegerField("щотижня уроків", default=1)
-    doubles = models.PositiveSmallIntegerField("з них пар", default=0, help_text="Пара — два уроки поспіль в одному кабінеті.")
+    school_class = models.ForeignKey(SchoolClass, models.PROTECT, verbose_name=_("клас"))
+    group = models.ForeignKey(Group, models.PROTECT, null=True, blank=True, verbose_name=_("підгрупа"))
+    subject = models.ForeignKey(Subject, models.PROTECT, verbose_name=_("предмет"))
+    teacher = models.ForeignKey(Teacher, models.PROTECT, verbose_name=_("учитель"))
+    per_week = models.PositiveSmallIntegerField(_("щотижня уроків"), default=1)
+    doubles = models.PositiveSmallIntegerField(_("з них пар"), default=0, help_text=_("Пара — два уроки поспіль в одному кабінеті."))
     alternate = models.PositiveSmallIntegerField(
-        "через тиждень уроків", default=0, help_text="1,5 уроку на тиждень — це 1 щотижня та 1 через тиждень.")
-    alternate_doubles = models.PositiveSmallIntegerField("з них пар", default=0)
-    room_type = models.ForeignKey(RoomType, models.PROTECT, null=True, blank=True, verbose_name="тип кабінету")
-    equipment = models.ManyToManyField(Equipment, blank=True, verbose_name="потрібне обладнання")
+        _("через тиждень уроків"), default=0, help_text=_("1,5 уроку на тиждень — це 1 щотижня та 1 через тиждень."))
+    alternate_doubles = models.PositiveSmallIntegerField(_("з них пар"), default=0)
+    room_type = models.ForeignKey(RoomType, models.PROTECT, null=True, blank=True, verbose_name=_("тип кабінету"))
+    equipment = models.ManyToManyField(Equipment, blank=True, verbose_name=_("потрібне обладнання"))
     rooms = models.ManyToManyField(
-        Room, blank=True, related_name="required_by", verbose_name="лише ці кабінети",
-        help_text="Обов’язкова умова. Порожньо — будь-який кабінет, що відповідає типу, обладнанню й місткості.")
+        Room, blank=True, related_name="required_by", verbose_name=_("лише ці кабінети"),
+        help_text=_("Обов’язкова умова. Порожньо — будь-який кабінет, що відповідає типу, обладнанню й місткості."))
     preferred_rooms = models.ManyToManyField(
-        Room, blank=True, related_name="preferred_by", verbose_name="бажані кабінети")
+        Room, blank=True, related_name="preferred_by", verbose_name=_("бажані кабінети"))
 
     class Meta:
         ordering = ["school_class__name", "subject__name", "group__name"]
@@ -195,11 +201,11 @@ class Workload(models.Model):
 
     def clean(self):
         if not (self.per_week or self.alternate):
-            raise ValidationError("Вкажіть хоча б один урок.")
+            raise ValidationError(_("Вкажіть хоча б один урок."))
         if 2 * (self.doubles or 0) > (self.per_week or 0):
-            raise ValidationError({"doubles": "Для кожної пари потрібно два щотижневі уроки."})
+            raise ValidationError({"doubles": _("Для кожної пари потрібно два щотижневі уроки.")})
         if 2 * (self.alternate_doubles or 0) > (self.alternate or 0):
-            raise ValidationError({"alternate_doubles": "Для кожної пари потрібно два уроки через тиждень."})
+            raise ValidationError({"alternate_doubles": _("Для кожної пари потрібно два уроки через тиждень.")})
 
 
 class Lesson(models.Model):
@@ -223,13 +229,13 @@ class DraftSnapshot(models.Model):
 
 class Generation(models.Model):
     class Status(models.TextChoices):
-        QUEUED = "queued", "у черзі"
-        RUNNING = "running", "триває"
-        SOLVED = "solved", "готово"
-        INFEASIBLE = "infeasible", "умови несумісні"
-        TIME_LIMIT = "time_limit", "час вичерпано"
-        FAILED = "failed", "помилка"
-        CANCELLED = "cancelled", "скасовано"
+        QUEUED = "queued", _("у черзі")
+        RUNNING = "running", _("триває")
+        SOLVED = "solved", _("готово")
+        INFEASIBLE = "infeasible", _("умови несумісні")
+        TIME_LIMIT = "time_limit", _("час вичерпано")
+        FAILED = "failed", _("помилка")
+        CANCELLED = "cancelled", _("скасовано")
 
     ACTIVE = (Status.QUEUED, Status.RUNNING)
 
@@ -270,13 +276,13 @@ class AccessKey(models.Model):
     """Lets a program act for a user. Only a hash of the key is stored."""
 
     class Level(models.IntegerChoices):
-        READ = 1, "лише перегляд"
-        EDIT = 2, "перегляд і зміна даних та чернетки"
-        PUBLISH = 3, "перегляд, зміна й публікація"
+        READ = 1, _("лише перегляд")
+        EDIT = 2, _("перегляд і зміна даних та чернетки")
+        PUBLISH = 3, _("перегляд, зміна й публікація")
 
     user = models.ForeignKey(User, models.CASCADE, related_name="access_keys")
-    name = models.CharField("назва", max_length=100, help_text="Де використовується ключ, наприклад «Claude на ноутбуці».")
-    level = models.PositiveSmallIntegerField("дозволено", choices=Level, default=Level.READ)
+    name = models.CharField(_("назва"), max_length=100, help_text=_("Де використовується ключ, наприклад «Claude на ноутбуці»."))
+    level = models.PositiveSmallIntegerField(_("дозволено"), choices=Level, default=Level.READ)
     digest = models.CharField(max_length=64, unique=True)
     created = models.DateTimeField(auto_now_add=True)
     expires = models.DateTimeField(null=True)

@@ -9,7 +9,7 @@ from ortools.sat.python import cp_model
 
 from .changes import MOVES_PER_CLASS_GAP, known
 from .check import Quality, check, daily_limit, measure
-from .model import Lesson, Problem, School
+from .model import Lesson, Problem, School, Text
 from .precheck import precheck
 
 
@@ -291,19 +291,24 @@ class _Model:
         ))
 
 
-def _describe(school: School, rule: Rule) -> tuple[str, str]:
+def _describe(school: School, rule: Rule) -> tuple[Text, str]:
     kind, value = rule
     if kind == "lock":
         r = school.requirement[value.requirement_id]
-        room = f", кабінет {value.room_id}" if value.room_id else ""
-        return f"закріплений урок ({r.subject}, {school.audience(r)}, {school.slot_name(value.slot, value.week)}{room})", r.id
+        label, when = f"{r.subject}, {school.audience(r)}", school.slot_name(value.slot, value.week)
+        uk, en = (f", кабінет {value.room_id}", f", room {value.room_id}") if value.room_id else ("", "")
+        return Text(f"закріплений урок ({label}, {when}{uk})", f"the locked lesson ({label}, {when.en}{en})"), r.id
     text = {
-        "teacher": "зайнятість учителя {}", "teacher_hours": "доступні години вчителя {}",
-        "class": "зайнятість класу {}", "class_hours": "доступні години класу {}",
-        "class_limit": "денний ліміт класу {}", "together": "одночасні уроки підгруп класу {}",
-        "room": "зайнятість кабінету {}", "room_hours": "доступні години кабінету {}",
+        "teacher": Text("зайнятість учителя {}", "the workload of teacher {}"),
+        "teacher_hours": Text("доступні години вчителя {}", "the available hours of teacher {}"),
+        "class": Text("зайнятість класу {}", "the workload of class {}"),
+        "class_hours": Text("доступні години класу {}", "the available hours of class {}"),
+        "class_limit": Text("денний ліміт класу {}", "the daily limit of class {}"),
+        "together": Text("одночасні уроки підгруп класу {}", "the simultaneous lessons of the groups of class {}"),
+        "room": Text("зайнятість кабінету {}", "the use of room {}"),
+        "room_hours": Text("доступні години кабінету {}", "the available hours of room {}"),
     }[kind]
-    return text.format(value), value
+    return Text(text.format(value), text.en.format(value)), value
 
 
 def _explain(school: School, seconds: float, workers: int, seed: int) -> Problem:
@@ -337,10 +342,12 @@ def _explain(school: School, seconds: float, workers: int, seed: int) -> Problem
 
     reduce(list(kept))
     described = [_describe(school, rule) for rule in kept]
-    message = "Ці умови несумісні разом: " + "; ".join(text for text, _ in described)
+    uk = "Ці умови несумісні разом: " + "; ".join(text for text, _ in described)
+    en = "These conditions cannot all be met: " + "; ".join(text.en for text, _ in described)
     if exhausted:
-        message += ". Час аналізу вичерпано, тож частина умов може бути зайвою"
-    return Problem("contradiction", message, tuple(dict.fromkeys(ref for _, ref in described)))
+        uk += ". Час аналізу вичерпано, тож частина умов може бути зайвою"
+        en += ". The analysis ran out of time, so some of them may be irrelevant"
+    return Problem("contradiction", Text(uk, en), tuple(dict.fromkeys(ref for _, ref in described)))
 
 
 def solve(

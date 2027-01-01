@@ -8,36 +8,40 @@ import time
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from lad_solver import Lesson as SolverLesson
 from lad_solver import Status as SolverStatus
 from lad_solver import check, compare, measure
 from lad_solver.changes import known
 
 from . import draft
+from .languages import stored
 from .models import Generation, Lesson, Room, SchoolSettings
 from .solver_process import run
 
 log = logging.getLogger(__name__)
+# Messages of a job are stored in Ukrainian and translated when shown, hence `gettext_noop`.
 SECONDS = (15, 30, 60, 180, 300)
-CHANGED = "Довідники або навантаження змінилися під час розрахунку. Чернетку не змінено, запустіть складання ще раз."
+CHANGED = gettext_noop("Довідники або навантаження змінилися під час розрахунку. Чернетку не змінено, запустіть складання ще раз.")
 
 
 def enqueue(user, seconds, keep=False) -> Generation:
     """Queue a new timetable or, with `keep`, a repair that changes the draft as little as possible."""
     if seconds not in SECONDS:
-        raise draft.DraftError("Невідомий ліміт часу.")
+        raise draft.DraftError(_("Невідомий ліміт часу."))
     with draft.change():
         school = draft.build_school()
         if not school.requirements:
-            raise draft.DraftError("Спочатку заповніть навантаження.")
+            raise draft.DraftError(_("Спочатку заповніть навантаження."))
         if not school.periods:
-            raise draft.DraftError("Спочатку задайте розклад дзвінків у налаштуваннях.")
+            raise draft.DraftError(_("Спочатку задайте розклад дзвінків у налаштуваннях."))
         if keep:
             lessons = [draft.as_solver(x) for x in draft.draft_lessons()]
             if not lessons:
-                raise draft.DraftError("Чернетка порожня, тож зберігати нічого. Натисніть «Скласти розклад».")
+                raise draft.DraftError(_("Чернетка порожня, тож зберігати нічого. Натисніть «Скласти розклад»."))
             if not check(school, lessons) and not measure(school, lessons).class_gaps:
-                raise draft.DraftError("Чернетка повна, без порушень і вікон у класів. Змінювати нічого не потрібно.")
+                raise draft.DraftError(_("Чернетка повна, без порушень і вікон у класів. Змінювати нічого не потрібно."))
         return Generation.objects.create(created_by=user, seconds=seconds, keep=keep)
 
 
@@ -49,7 +53,8 @@ def cancel():
 def recover():
     """A worker has just started, so nothing can really be running."""
     Generation.objects.filter(status=Generation.Status.RUNNING).update(
-        status=Generation.Status.FAILED, finished=timezone.now(), messages=["Розрахунок перервано. Запустіть його ще раз."])
+        status=Generation.Status.FAILED, finished=timezone.now(),
+        messages=[gettext_noop("Розрахунок перервано. Запустіть його ще раз.")])
 
 
 def work_once() -> bool:
@@ -69,7 +74,7 @@ def work_once() -> bool:
             _finish(job, school, result, previous)
     except Exception:
         log.exception("Generation %s failed", job.pk)
-        _close(job, Generation.Status.FAILED, ["Під час розрахунку сталася помилка. Подробиці — у журналі обробника."])
+        _close(job, Generation.Status.FAILED, [gettext_noop("Під час розрахунку сталася помилка. Подробиці — у журналі обробника.")])
     return True
 
 
@@ -107,10 +112,11 @@ def _close(job, status, messages=(), **fields) -> bool:
 
 def _finish(job, school, result, previous=None):
     if result.status is SolverStatus.INFEASIBLE:
-        _close(job, Generation.Status.INFEASIBLE, [p.message for p in result.problems])
+        _close(job, Generation.Status.INFEASIBLE, [stored(p.message) for p in result.problems])
         return
     if result.status is SolverStatus.TIME_LIMIT:
-        _close(job, Generation.Status.TIME_LIMIT, ["Розклад не знайдено, але й несумісність умов не доведено. Збільште час пошуку."])
+        _close(job, Generation.Status.TIME_LIMIT, [
+            gettext_noop("Розклад не знайдено, але й несумісність умов не доведено. Збільште час пошуку.")])
         return
     with transaction.atomic():
         SchoolSettings.objects.select_for_update().get(pk=1)
@@ -121,7 +127,7 @@ def _finish(job, school, result, previous=None):
         changes = _changes(school, previous, result.lessons) if job.keep else None
         if not _close(job, Generation.Status.SOLVED, optimal=result.optimal, changes=changes):
             return  # Cancelled at the last moment.
-        draft.remember(draft.REPAIR if job.keep else "Автоматичне складання")
+        draft.remember(draft.REPAIR if job.keep else gettext_noop("Автоматичне складання"))
         rooms = dict(Room.objects.values_list("name", "pk"))
         locked = {(x.requirement_id, x.slot, x.week) for x in locks}
         Lesson.objects.all().delete()

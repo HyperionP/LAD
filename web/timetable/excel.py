@@ -6,12 +6,15 @@ import zipfile
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.utils.functional import Promise
+from django.utils.translation import gettext_lazy as _
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from . import draft, records
+from .languages import local, versions
 from .models import WEEKS, Subject, Workload, natural
 from .summary import WEEKS_NOTE
 
@@ -23,20 +26,22 @@ THIN = Side(style="thin", color="C9CFDC")
 BOX = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 
 HELP = (
-    "Як користуватися цим файлом",
-    "Кожен аркуш — окремий довідник. Не змінюйте назв аркушів і заголовків. Зайві аркуші та стовпці можна вилучити: чого немає у файлі, те не зміниться.",
-    "Рядки зіставляються за назвою, а навантаження — за класом, підгрупою, предметом і вчителем. Нові рядки додаються, наявні оновлюються.",
-    "Стовпець ID заповнює LAD. За ним розпізнаються перейменування. У нових рядках лишіть його порожнім.",
-    "Порожня комірка очищає значення або повертає типове.",
-    "Кілька кабінетів чи видів обладнання розділяйте крапкою з комою: 101; 102.",
-    "Години пишіть так: Пн 1-3, 5; Ср — у понеділок уроки 1–3 і 5 та вся середа.",
-    "1,5 уроку на тиждень можна записати як 1,5 у стовпці «Щотижня уроків» або як 1 щотижня та 1 через тиждень.",
-    "Типи кабінетів та обладнання створюються автоматично. Дні й дзвінки задає адміністратор у налаштуваннях.",
+    _("Як користуватися цим файлом"),
+    _("Кожен аркуш — окремий довідник. Не змінюйте назв аркушів і заголовків. Зайві аркуші та стовпці можна вилучити: чого немає у файлі, те не зміниться."),
+    _("Рядки зіставляються за назвою, а навантаження — за класом, підгрупою, предметом і вчителем. Нові рядки додаються, наявні оновлюються."),
+    _("Стовпець ID заповнює LAD. За ним розпізнаються перейменування. У нових рядках лишіть його порожнім."),
+    _("Порожня комірка очищає значення або повертає типове."),
+    _("Кілька кабінетів чи видів обладнання розділяйте крапкою з комою: 101; 102."),
+    _("Години пишіть так: Пн 1-3, 5; Ср — у понеділок уроки 1–3 і 5 та вся середа."),
+    _("1,5 уроку на тиждень можна записати як 1,5 у стовпці «Щотижня уроків» або як 1 щотижня та 1 через тиждень."),
+    _("Типи кабінетів та обладнання створюються автоматично. Дні й дзвінки задає адміністратор у налаштуваннях."),
 )
 
 
 def _write(cell, value):
     """Text stays text: a name such as "=1+1" must never become a formula."""
+    if isinstance(value, Promise):
+        value = str(value)
     cell.value = value
     if isinstance(value, str):
         cell.data_type = "s"
@@ -56,14 +61,14 @@ def _cell(f, value):
     if f.type == "names":
         return "; ".join(value) or None
     if f.type == "color":
-        return COLORS[value]
+        return str(COLORS[value])
     return None if value == "" else value
 
 
 def data_workbook(empty: bool = False) -> bytes:
     book = Workbook()
     page = book.active
-    page.title = "Довідка"
+    page.title = str(_("Довідка"))
     page.column_dimensions["A"].width = 110
     for number, text in enumerate(HELP, 1):
         _write(page.cell(number, 1), text)
@@ -71,7 +76,7 @@ def data_workbook(empty: bool = False) -> bytes:
     page["A1"].font = Font(bold=True, size=14)
 
     for kind, spec in records.KINDS.items():
-        sheet = book.create_sheet(spec.label)
+        sheet = book.create_sheet(str(spec.label))
         for column, label in enumerate(["ID", *(f.label for f in spec.fields)], 1):
             cell = sheet.cell(1, column)
             _write(cell, label)
@@ -87,7 +92,7 @@ def data_workbook(empty: bool = False) -> bytes:
             for column, value in enumerate([record["id"], *(_cell(f, record[f.name]) for f in spec.fields)], 1):
                 _write(sheet.cell(row, column), value)
         if kind == "subjects":
-            choice = DataValidation(type="list", formula1=f'"{",".join(COLORS.values())}"', allow_blank=True)
+            choice = DataValidation(type="list", formula1=f'"{",".join(map(str, COLORS.values()))}"', allow_blank=True)
             sheet.add_data_validation(choice)
             choice.add("C2:C501")
     return _bytes(book)
@@ -125,16 +130,16 @@ def _shown(value) -> str:
 
 def _open(content: bytes):
     if len(content) > MAX_BYTES:
-        raise FileError("Файл завеликий. Найбільший розмір — 5 МБ.")
+        raise FileError(_("Файл завеликий. Найбільший розмір — 5 МБ."))
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             if sum(entry.file_size for entry in archive.infolist()) > MAX_UNPACKED:
-                raise FileError("Файл завеликий після розпакування.")
+                raise FileError(_("Файл завеликий після розпакування."))
         return load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except FileError:
         raise
     except Exception:  # Damaged files fail in many different ways inside the parser.
-        raise FileError("Не вдалося прочитати файл. Збережіть його у форматі .xlsx і спробуйте ще раз.") from None
+        raise FileError(_("Не вдалося прочитати файл. Збережіть його у форматі .xlsx і спробуйте ще раз.")) from None
 
 
 def _text(value):
@@ -143,7 +148,7 @@ def _text(value):
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
-        raise records.RecordError("Excel перетворив значення на дату або інший тип. Задайте комірці текстовий формат і введіть його ще раз")
+        raise records.RecordError(_("Excel перетворив значення на дату або інший тип. Задайте комірці текстовий формат і введіть його ще раз"))
     return str(value).strip() or None
 
 
@@ -155,14 +160,14 @@ def _value(f, raw):
         try:
             number = float(text.replace(",", "."))
         except ValueError:
-            raise records.RecordError(f"«{f.label}»: очікується число, а не «{text}»") from None
+            raise records.RecordError(_("«%(label)s»: очікується число, а не «%(text)s»") % {"label": f.label, "text": text}) from None
         if number < 0 or not (number.is_integer() or f.name == "per_week" and (2 * number).is_integer()):
-            raise records.RecordError(f"«{f.label}»: значення «{text}» не підходить")
+            raise records.RecordError(_("«%(label)s»: значення «%(text)s» не підходить") % {"label": f.label, "text": text})
         return number if number % 1 else int(number)
     if f.type == "names":
         return [x.strip() for x in text.split(";") if x.strip()]
     if f.type == "color":
-        return {label: key for key, label in COLORS.items()}.get(text.casefold(), text)
+        return {name: key for key, label in COLORS.items() for name in versions(label)}.get(text.casefold(), text)
     return text
 
 
@@ -170,17 +175,18 @@ def _rows(sheet, spec):
     """(row number, record or error) for each filled row."""
     rows = sheet.iter_rows(values_only=True, max_row=MAX_ROWS + 2, max_col=60)
     header = [" ".join(str(x).split()) if x is not None else None for x in next(rows, ())]
-    known = {"ID": None} | {f.label: f for f in spec.fields}
+    known = {"ID": None} | {name: f for f in spec.fields for name in versions(f.label)}
     if unknown := [x for x in header if x and x not in known]:
-        raise records.RecordError(f"невідомі стовпці: {', '.join(unknown)}")
-    if missing := [f.label for f in spec.fields if (f.required or f.name in spec.key) and f.label not in header]:
-        raise records.RecordError(f"бракує стовпців: {', '.join(missing)}")
+        raise records.RecordError(_("невідомі стовпці: %(names)s") % {"names": ", ".join(unknown)})
+    present = {known[x].name for x in header if x and x != "ID"}
+    if missing := [str(f.label) for f in spec.fields if (f.required or f.name in spec.key) and f.name not in present]:
+        raise records.RecordError(_("бракує стовпців: %(names)s") % {"names": ", ".join(missing)})
     for number, cells in enumerate(rows, 2):
         filled = {label: cells[i] for i, label in enumerate(header) if label and i < len(cells)}
         if all(value is None or str(value).strip() == "" for label, value in filled.items() if label != "ID"):
             continue
         if number > MAX_ROWS + 1:
-            raise records.RecordError(f"забагато рядків, дозволено до {MAX_ROWS}")
+            raise records.RecordError(_("забагато рядків, дозволено до %(number)s") % {"number": MAX_ROWS})
         try:
             record = {known[label].name: _value(known[label], raw) for label, raw in filled.items() if label != "ID"}
             pk = _text(filled.get("ID"))
@@ -188,7 +194,7 @@ def _rows(sheet, spec):
                 record["id"] = int(pk)
             if (per_week := record.get("per_week")) and per_week % 1:
                 if record.get("alternate"):
-                    raise records.RecordError("вкажіть або 1,5 щотижня, або окремо уроки через тиждень")
+                    raise records.RecordError(_("вкажіть або 1,5 щотижня, або окремо уроки через тиждень"))
                 record |= {"per_week": int(per_week), "alternate": 1}
             yield number, record
         except records.RecordError as error:
@@ -199,34 +205,37 @@ def import_data(content: bytes, replace_workload: bool, confirmed: str | None = 
     """Read a workbook and save everything or nothing. Without `confirmed`, the digest
     of a previous report, or if the changes now differ from it, only reports."""
     book, report = _open(content), Report()
-    sheets = {" ".join(name.split()).casefold(): name for name in book.sheetnames}
-    present = [kind for kind, spec in records.KINDS.items() if spec.label.casefold() in sheets]
-    if not present:
-        names = ", ".join(spec.label for spec in records.KINDS.values())
-        raise FileError(f"У файлі немає жодного потрібного аркуша. Очікуються: {names}.")
-    if replace_workload and "workload" not in present:
-        raise FileError("Щоб замінити навантаження, у файлі має бути аркуш «Навантаження».")
+    titles = {" ".join(name.split()).casefold(): name for name in book.sheetnames}
+    sheets = {  # Files may come from the interface in any language.
+        kind: titles[name.casefold()]
+        for kind, spec in records.KINDS.items() for name in versions(spec.label) if name.casefold() in titles}
+    if not sheets:
+        names = ", ".join(str(spec.label) for spec in records.KINDS.values())
+        raise FileError(_("У файлі немає жодного потрібного аркуша. Очікуються: %(names)s.") % {"names": names})
+    if replace_workload and "workload" not in sheets:
+        raise FileError(_("Щоб замінити навантаження, у файлі має бути аркуш «Навантаження»."))
 
     with transaction.atomic(), draft.change():
-        for kind in present:
+        for kind in sheets:
             spec, seen = records.KINDS[kind], set()
             try:
-                for number, record in _rows(book[sheets[spec.label.casefold()]], spec):
+                for number, record in _rows(book[sheets[kind]], spec):
                     try:
                         if isinstance(record, records.RecordError):
                             raise record
                         change = records.save(kind, record, strict=False, seen=seen)
                     except records.RecordError as error:
-                        report.errors.append(f"{spec.label}, рядок {number}: {error}")
+                        report.errors.append(_("%(sheet)s, рядок %(number)s: %(error)s") % {
+                            "sheet": spec.label, "number": number, "error": error})
                         if len(report.errors) >= MAX_ERRORS:
-                            report.errors.append("Є й інші помилки. Виправте ці та завантажте файл ще раз.")
+                            report.errors.append(_("Є й інші помилки. Виправте ці та завантажте файл ще раз."))
                             break
                     else:
                         if change.created:
-                            report.created.append((spec.label, change.title))
+                            report.created.append((str(spec.label), change.title))
                         elif change.fields:
                             report.updated.append((
-                                spec.label, change.title, tuple((a, _shown(b), _shown(c)) for a, b, c in change.fields)))
+                                str(spec.label), change.title, tuple((a, _shown(b), _shown(c)) for a, b, c in change.fields)))
                         else:
                             report.unchanged += 1
             except records.RecordError as error:
@@ -249,7 +258,7 @@ def import_data(content: bytes, replace_workload: bool, confirmed: str | None = 
 
 # --- Timetables -------------------------------------------------------------------
 
-VIEWS = {"class": "Класи", "teacher": "Учителі", "room": "Кабінети"}
+VIEWS = {"class": _("Класи"), "teacher": _("Учителі"), "room": _("Кабінети")}
 
 
 def _audience(x):
@@ -262,7 +271,7 @@ def timetable_workbook(data: dict, views) -> bytes:
     book.remove(book.active)
     wrap = Alignment(wrap_text=True, vertical="top")
     for view in views:
-        sheet = book.create_sheet(VIEWS[view])
+        sheet = book.create_sheet(str(VIEWS[view]))
         names = sorted({x[view] for x in data["lessons"] if x[view]}, key=natural)
         cells = {}
         for x in sorted(data["lessons"], key=lambda x: (x["week"] or 0, natural(x["group"] or ""))):
@@ -275,13 +284,13 @@ def timetable_workbook(data: dict, views) -> bytes:
             if x["week"] is not None:
                 text += f"\n[{WEEKS[x['week']]}]"
             cells.setdefault((x["day"], x["period"], x[view]), []).append(text)
-        for column, label in enumerate(["День", "Урок", "Час", *names], 1):
+        for column, label in enumerate([_("День"), _("Урок"), _("Час"), *names], 1):
             cell = sheet.cell(1, column)
             _write(cell, label)
             cell.font, cell.fill, cell.border = Font(bold=True), HEAD, BOX
             sheet.column_dimensions[get_column_letter(column)].width = (13, 6, 13)[column - 1] if column < 4 else 26
         row = 2
-        for day, day_name in enumerate(data["days"]):
+        for day, day_name in enumerate(map(local, data["days"])):
             for period, bell in enumerate(data["bells"]):
                 values = [day_name, period + 1, bell, *("\n".join(cells.get((day, period, n), [])) or None for n in names)]
                 for column, value in enumerate(values, 1):
@@ -295,11 +304,11 @@ def timetable_workbook(data: dict, views) -> bytes:
         sheet.sheet_properties.pageSetUpPr.fitToPage = True
         sheet.print_title_rows, sheet.print_title_cols = "1:1", "A:C"
 
-    sheet = book.create_sheet("Уроки")
-    head = ["День", "Урок", "Час", "Тиждень", "Клас", "Підгрупа", "Предмет", "Учитель", "Кабінет"]
+    sheet = book.create_sheet(str(_("Уроки")))
+    head = [_("День"), _("Урок"), _("Час"), _("Тиждень"), _("Клас"), _("Підгрупа"), _("Предмет"), _("Учитель"), _("Кабінет")]
     rows = [
-        [data["days"][x["day"]], x["period"] + 1, data["bells"][x["period"]],
-         "щотижня" if x["week"] is None else WEEKS[x["week"]], x["class"], x["group"], x["subject"], x["teacher"], x["room"]]
+        [local(data["days"][x["day"]]), x["period"] + 1, data["bells"][x["period"]],
+         _("щотижня") if x["week"] is None else WEEKS[x["week"]], x["class"], x["group"], x["subject"], x["teacher"], x["room"]]
         for x in sorted(data["lessons"], key=lambda x: (x["day"], x["period"], natural(x["class"]), x["group"] or ""))]
     for number, values in enumerate([head, *rows], 1):
         for column, value in enumerate(values, 1):
@@ -316,7 +325,7 @@ def summary_workbook(data: dict, school: str, source: str) -> bytes:
     """The week of all teachers, one A4 landscape page wide."""
     book = Workbook()
     sheet, periods, last = book.active, data["periods"], 1 + len(data["days"]) * data["periods"]
-    sheet.title = "Учителі"
+    sheet.title = str(_("Учителі"))
     center, bold = Alignment(horizontal="center", vertical="center", wrap_text=True), Font(bold=True, size=10)
     thick = Side(style="medium", color="525E75")
 
@@ -324,12 +333,12 @@ def summary_workbook(data: dict, school: str, source: str) -> bytes:
         return Border(left=thick if column > 1 and (column - 2) % periods == 0 else THIN, top=THIN, bottom=THIN,
                       right=thick if column == last else THIN)
 
-    _write(sheet.cell(1, 1), f"Розклад учителів · {school} · {source}")
+    _write(sheet.cell(1, 1), f"{_('Розклад учителів')} · {school} · {source}")
     sheet.cell(1, 1).font = Font(bold=True, size=13)
     if data["alternating"]:
         _write(sheet.cell(2, 1), WEEKS_NOTE)
         sheet.cell(2, 1).font = Font(color="525E75", size=9)
-    _write(sheet.cell(3, 1), "Учитель")
+    _write(sheet.cell(3, 1), _("Учитель"))
     sheet.merge_cells(start_row=3, end_row=4, start_column=1, end_column=1)
     for day, name in enumerate(data["days"]):
         start = 2 + day * periods
@@ -381,7 +390,7 @@ def statistics_workbook(reports, school: str, source: str) -> bytes:
         return cell
 
     for report in reports:
-        title = "".join(" " if x in "[]:*?/\\" else x for x in report.title).strip(" '")[:31] or "Статистика"
+        title = "".join(" " if x in "[]:*?/\\" else x for x in report.title).strip(" '")[:31] or str(_("Статистика"))
         sheet = book.create_sheet(title)
         _write(sheet.cell(1, 1), report.title)
         sheet.cell(1, 1).font = Font(bold=True, size=14)

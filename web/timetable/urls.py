@@ -1,11 +1,13 @@
 from django.contrib.auth import views as auth
 from django.urls import path, reverse_lazy
+from django.views.i18n import set_language
 
 from . import api, views
 from .forms import LoginForm
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("language/", set_language, name="set_language"),
     path("login/", auth.LoginView.as_view(
         template_name="timetable/login.html", authentication_form=LoginForm, next_page="after_login",
         redirect_authenticated_user=True), name="login"),

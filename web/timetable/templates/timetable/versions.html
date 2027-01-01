@@ -1,8 +1,8 @@
-{% extends "timetable/base.html" %}{% block title %}Версії{% endblock %}
+{% extends "timetable/base.html" %}{% load i18n %}{% block title %}{% translate "Версії" %}{% endblock %}
 {% block content %}
-<div class="page-heading"><h1>Опубліковані версії</h1><p>Усі бачать найновішу версію. Щоб повернути попередню, відновіть її в чернетці й опублікуйте.</p></div>
-{% if publications %}<div class="table-wrap card flush"><table class="list"><thead><tr><th>Версія</th><th>Опубліковано</th><th>Хто</th><th></th></tr></thead>
-<tbody>{% for p in publications %}<tr><td><a href="{% url 'home' %}?version={{ p.pk }}">{{ p.pk }}</a>{% if forloop.first %} · чинна{% endif %}</td><td>{{ p.created|date:"d.m.Y H:i" }}</td><td>{{ p.created_by|default:"—" }}</td>
-<td class="actions"><form method="post">{% csrf_token %}<button class="link" name="version" value="{{ p.pk }}">Відновити в чернетці</button></form></td></tr>{% endfor %}</tbody></table></div>
-{% else %}<p class="card muted">Ще нічого не опубліковано.</p>{% endif %}
+<div class="page-heading"><h1>{% translate "Опубліковані версії" %}</h1><p>{% translate "Усі бачать найновішу версію. Щоб повернути попередню, відновіть її в чернетці й опублікуйте." %}</p></div>
+{% if publications %}<div class="table-wrap card flush"><table class="list"><thead><tr><th>{% translate "Версія" %}</th><th>{% translate "Опубліковано" %}</th><th>{% translate "Хто" %}</th><th></th></tr></thead>
+<tbody>{% for p in publications %}<tr><td><a href="{% url 'home' %}?version={{ p.pk }}">{{ p.pk }}</a>{% if forloop.first %} · {% translate "чинна" %}{% endif %}</td><td>{{ p.created|date:"d.m.Y H:i" }}</td><td>{{ p.created_by|default:"—" }}</td>
+<td class="actions"><form method="post">{% csrf_token %}<button class="link" name="version" value="{{ p.pk }}">{% translate "Відновити в чернетці" %}</button></form></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="card muted">{% translate "Ще нічого не опубліковано." %}</p>{% endif %}
 {% endblock %}
